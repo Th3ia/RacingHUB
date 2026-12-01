@@ -5,21 +5,22 @@ namespace RacingHUB.Core.Tests;
 
 public sealed class LocalAppDiscoveryServiceTests : IDisposable
 {
-    private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), $"RacingHUB_Discovery_{Guid.NewGuid():N}");
+    private readonly string _tempDriveC = Path.Combine(Path.GetTempPath(), $"RacingHUB_DriveC_{Guid.NewGuid():N}");
+    private readonly string _tempDriveD = Path.Combine(Path.GetTempPath(), $"RacingHUB_DriveD_{Guid.NewGuid():N}");
 
     [Fact]
-    public async Task ScanInstalledAppsAsync_FindsKnownSimRacingAppsInDirectAndShallowPaths()
+    public async Task ScanInstalledAppsAsync_FindsKnownSimRacingAppsAcrossMultipleDrivesAndDeepFolders()
     {
-        // Direct known path for SimHub
-        string simHubPath = CreateFakeExe("SimHub", "SimHubWPF.exe");
-        // Direct known path for Fanatec
-        string fanatecPath = CreateFakeExe(Path.Combine("Fanatec", "Fanatec Wheel"), "FanatecControlPanel.exe");
-        // Custom subfolder (depth 2) for Edge Overlays & SimConnect Manager & Trading Paints
-        string edgePath = CreateFakeExe(Path.Combine("CustomVendor", "Edge"), "EdgeOverlays.exe");
-        string simConnectPath = CreateFakeExe("SimConnectTools", "SimConnectManager.exe");
-        string tpPath = CreateFakeExe("Trading Paints", "Trading Paints.exe");
+        // Drive C: direct known paths
+        string simHubPath = CreateFakeExe(_tempDriveC, "SimHub", "SimHubWPF.exe");
+        string fanatecPath = CreateFakeExe(_tempDriveC, Path.Combine("Fanatec", "Fanatec Wheel"), "FanatecControlPanel.exe");
 
-        var discovery = new LocalAppDiscoveryService(customSearchRoots: [_tempRoot]);
+        // Drive D: nested custom folders (depth 3-4)
+        string edgePath = CreateFakeExe(_tempDriveD, Path.Combine("SimRacing", "Tools", "Edge"), "EdgeOverlays.exe");
+        string simConnectPath = CreateFakeExe(_tempDriveD, Path.Combine("Juegos", "Utilidades", "SimConnect"), "SimConnectManager.exe");
+        string tpPath = CreateFakeExe(_tempDriveD, Path.Combine("SimRacing", "Trading Paints"), "Trading Paints.exe");
+
+        var discovery = new LocalAppDiscoveryService(customSearchRoots: [_tempDriveC, _tempDriveD]);
         IReadOnlyList<DiscoveredApp> found = await discovery.ScanInstalledAppsAsync();
 
         Assert.Equal(5, found.Count);
@@ -31,19 +32,31 @@ public sealed class LocalAppDiscoveryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ScanInstalledAppsAsync_SkipsPrunedSystemFoldersLikeWindowsAndNodeModules()
+    {
+        CreateFakeExe(_tempDriveC, Path.Combine("Windows", "System32"), "SimHubWPF.exe");
+        CreateFakeExe(_tempDriveC, Path.Combine("Project", "node_modules", "pkg"), "EdgeOverlays.exe");
+
+        var discovery = new LocalAppDiscoveryService(customSearchRoots: [_tempDriveC]);
+        IReadOnlyList<DiscoveredApp> found = await discovery.ScanInstalledAppsAsync();
+
+        Assert.Empty(found);
+    }
+
+    [Fact]
     public async Task ScanInstalledAppsAsync_IgnoresNonExistentFoldersGracefully()
     {
         var discovery = new LocalAppDiscoveryService(
-            customSearchRoots: [Path.Combine(_tempRoot, "DoesNotExist")]);
+            customSearchRoots: [Path.Combine(_tempDriveC, "DoesNotExist")]);
 
         IReadOnlyList<DiscoveredApp> found = await discovery.ScanInstalledAppsAsync();
 
         Assert.Empty(found);
     }
 
-    private string CreateFakeExe(string relativeDir, string exeName)
+    private static string CreateFakeExe(string root, string relativeDir, string exeName)
     {
-        string fullDir = Path.Combine(_tempRoot, relativeDir);
+        string fullDir = Path.Combine(root, relativeDir);
         Directory.CreateDirectory(fullDir);
         string filePath = Path.Combine(fullDir, exeName);
         File.WriteAllText(filePath, string.Empty);
@@ -52,9 +65,14 @@ public sealed class LocalAppDiscoveryServiceTests : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(_tempRoot))
+        if (Directory.Exists(_tempDriveC))
         {
-            Directory.Delete(_tempRoot, recursive: true);
+            Directory.Delete(_tempDriveC, recursive: true);
+        }
+
+        if (Directory.Exists(_tempDriveD))
+        {
+            Directory.Delete(_tempDriveD, recursive: true);
         }
     }
 }

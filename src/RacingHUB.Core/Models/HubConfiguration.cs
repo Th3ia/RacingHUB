@@ -13,6 +13,17 @@ public sealed class HubConfiguration
     public List<SimulatorProfile> Simulators { get; init; } = [];
 
     /// <summary>
+    /// Indicates whether the one-time multi-drive initial scan has already completed.
+    /// When true, RacingHUB reads from <see cref="CachedDiscoveredApps"/> with zero disk scanning on startup.
+    /// </summary>
+    public bool HasCompletedInitialAppScan { get; set; }
+
+    /// <summary>
+    /// Cached paths of known sim-racing companion apps discovered across local drives.
+    /// </summary>
+    public List<DiscoveredApp> CachedDiscoveredApps { get; init; } = [];
+
+    /// <summary>
     /// Background check interval in milliseconds. Higher values minimize CPU usage.
     /// </summary>
     public int PollingIntervalMs { get; set; } = DefaultPollingIntervalMs;

@@ -3,6 +3,8 @@
 Todos los entregables terminados, demos de interfaz y cambios relevantes de **RacingHUB** se registrarán aquí.
 
 ## [Unreleased]
+- **Escaneo recursivo multi-disco con caché persistente:** `LocalAppDiscoveryService` busca en todos los discos locales fijos (`C:\`, `D:\`, `E:\`, etc.) evitando carpetas del sistema (`Windows`, `steamapps`, `node_modules`, enlaces simbólicos), se ejecuta **solo en el primer arranque** y guarda las rutas en caché dentro de `config.json` (`0%` disco/CPU en arranques posteriores).
+- **Apartado `⚙ Opciones`:** Nueva vista en la barra lateral con el estado de la caché y botón **"Re-escanear todos los discos"** bajo demanda.
 - **Escaneo automático de apps de simracing (`LocalAppDiscoveryService`):** Al iniciar (o pulsando *Buscar en PC*), busca de forma rápida y acotada en `Program Files`, `Program Files (x86)` y `LocalAppData` tus apps conocidas (**Fanatec Control Panel / FanaLab**, **SimHub**, **Trading Paints**, **SimConnect Manager** y **Edge Overlays**) y las muestra como sugerencias de 1 clic.
 - **Iconos nativos de Windows (`WindowsAppIconLoader`):** Extrae y cachea el icono real de cada `.exe` en Windows (con badge monograma de respaldo) tanto en las sugerencias como en las apps vinculadas. Suite ampliada a **9/9 tests**.
 - **System Tray** añadido en `App.axaml.cs`: cerrar la ventana oculta la app en segundo plano sin detener el monitor; menú en bandeja con *Abrir RacingHUB*, *Cerrar apps lanzadas* y *Salir*.

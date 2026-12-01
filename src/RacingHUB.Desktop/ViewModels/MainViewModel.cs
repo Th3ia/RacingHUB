@@ -57,11 +57,24 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty]
     private bool _isScanningApps;
 
+    [ObservableProperty]
+    private bool _isOptionsViewOpen;
+
     public bool HasCompanionApps => CompanionApps.Count > 0;
 
     public bool ShowEmptyAppsState => CompanionApps.Count == 0;
 
     public bool HasSuggestedApps => SuggestedApps.Count > 0;
+
+    public bool IsGameProfileVisible => !IsOptionsViewOpen && SelectedSimulator is not null;
+
+    public string CacheSummaryText => _configuration.HasCompletedInitialAppScan
+        ? $"Escaneo inicial completado · {_configuration.CachedDiscoveredApps.Count} ruta(s) en caché (0% uso de disco al arrancar)."
+        : "Escaneo inicial pendiente.";
+
+    public string ScanButtonText => IsScanningApps
+        ? "Escaneando discos..."
+        : "Re-escanear todos los discos";
 
     public async Task InitializeAsync()
     {
@@ -76,14 +89,43 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         _monitorService.UpdateConfiguration(_configuration);
         _monitorService.Start();
         IsMonitorActive = _monitorService.IsRunning;
-        StatusMessage = "Monitor activo — buscando apps de simracing...";
 
+        if (_configuration.HasCompletedInitialAppScan)
+        {
+            PopulateSuggestedAppsFromCache();
+            StatusMessage = "Monitor activo — esperando simulador...";
+            return;
+        }
+
+        StatusMessage = "Primer arranque — buscando apps de simracing en tus discos...";
         await ScanForAppsAsync();
     }
 
     partial void OnSelectedSimulatorChanged(SimulatorItemViewModel? value)
     {
+        if (value is not null && IsOptionsViewOpen)
+        {
+            IsOptionsViewOpen = false;
+        }
+
+        OnPropertyChanged(nameof(IsGameProfileVisible));
         SyncAppCheckboxesForSelectedSimulator();
+    }
+
+    partial void OnIsOptionsViewOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsGameProfileVisible));
+    }
+
+    partial void OnIsScanningAppsChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ScanButtonText));
+    }
+
+    [RelayCommand]
+    private void ToggleOptionsView()
+    {
+        IsOptionsViewOpen = !IsOptionsViewOpen;
     }
 
     [RelayCommand]
@@ -184,34 +226,53 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
 
         IsScanningApps = true;
+        StatusMessage = "Escaneando discos en busca de apps de simracing...";
         try
         {
             IReadOnlyList<DiscoveredApp> discovered = await _appDiscovery.ScanInstalledAppsAsync();
 
-            HashSet<string> existingPaths = _configuration.CompanionApps
-                .Select(a => a.ExecutablePath)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            _configuration.CachedDiscoveredApps.Clear();
+            _configuration.CachedDiscoveredApps.AddRange(discovered);
+            _configuration.HasCompletedInitialAppScan = true;
+            PersistConfigurationFireAndForget();
 
-            SuggestedApps.Clear();
-            foreach (DiscoveredApp item in discovered)
-            {
-                if (existingPaths.Contains(item.ExecutablePath))
-                {
-                    continue;
-                }
+            PopulateSuggestedAppsFromCache();
+            OnPropertyChanged(nameof(CacheSummaryText));
 
-                SuggestedApps.Add(new SuggestedAppItemViewModel(item));
-            }
-
-            OnPropertyChanged(nameof(HasSuggestedApps));
             StatusMessage = SuggestedApps.Count > 0
-                ? $"Monitor activo — {SuggestedApps.Count} app(s) de simracing detectadas como sugerencia."
-                : "Monitor activo — esperando simulador...";
+                ? $"Escaneo completado — {SuggestedApps.Count} app(s) nuevas detectadas y guardadas en caché."
+                : "Escaneo completado — caché de rutas actualizada.";
         }
         finally
         {
             IsScanningApps = false;
         }
+    }
+
+    private void PopulateSuggestedAppsFromCache()
+    {
+        HashSet<string> existingPaths = _configuration.CompanionApps
+            .Select(a => a.ExecutablePath)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        SuggestedApps.Clear();
+        foreach (DiscoveredApp item in _configuration.CachedDiscoveredApps)
+        {
+            if (existingPaths.Contains(item.ExecutablePath))
+            {
+                continue;
+            }
+
+            if (!File.Exists(item.ExecutablePath))
+            {
+                continue;
+            }
+
+            SuggestedApps.Add(new SuggestedAppItemViewModel(item));
+        }
+
+        OnPropertyChanged(nameof(HasSuggestedApps));
+        OnPropertyChanged(nameof(CacheSummaryText));
     }
 
     [RelayCommand]

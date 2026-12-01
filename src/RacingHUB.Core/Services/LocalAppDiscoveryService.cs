@@ -5,12 +5,48 @@ using RacingHUB.Core.Models;
 namespace RacingHUB.Core.Services;
 
 /// <summary>
-/// Fast, bounded scanner that locates known sim-racing companion apps in standard install folders
-/// without crawling the entire filesystem or impacting game performance.
+/// Multi-drive recursive scanner that locates known sim-racing companion apps across all ready fixed drives
+/// (C:\, D:\, E:\, etc.) while aggressively pruning OS/system/game-asset folders to stay fast and safe.
+/// Intended to run once on first launch (with results cached in config.json) or on manual user request.
 /// </summary>
 public sealed class LocalAppDiscoveryService : IAppDiscoveryService
 {
-    private const int MaxSearchDepth = 2;
+    private const int MaxSearchDepth = 5;
+
+    private static readonly EnumerationOptions SafeEnumOptions = new()
+    {
+        IgnoreInaccessible = true,
+        ReturnSpecialDirectories = false,
+        AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.System
+    };
+
+    private static readonly HashSet<string> SkippedDirectoryNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Windows",
+        "$Recycle.Bin",
+        "System Volume Information",
+        "PerfLogs",
+        "Recovery",
+        "MSOCache",
+        "Config.Msi",
+        "WinSxS",
+        "Temp",
+        "Cache",
+        "Caches",
+        "node_modules",
+        ".git",
+        ".vs",
+        "obj",
+        "steamapps",
+        "WindowsApps",
+        "Packages",
+        "Microsoft",
+        "Google",
+        "Mozilla",
+        "NVIDIA",
+        "AMD",
+        "Intel"
+    };
 
     private readonly IReadOnlyList<string> _searchRoots;
     private readonly IReadOnlyList<KnownAppSignature> _catalog;
@@ -19,7 +55,7 @@ public sealed class LocalAppDiscoveryService : IAppDiscoveryService
         IReadOnlyList<string>? customSearchRoots = null,
         IReadOnlyList<KnownAppSignature>? customCatalog = null)
     {
-        _searchRoots = customSearchRoots ?? BuildDefaultWindowsSearchRoots();
+        _searchRoots = customSearchRoots ?? BuildDefaultMultiDriveSearchRoots();
         _catalog = customCatalog ?? KnownSimRacingApps.All;
     }
 
@@ -32,7 +68,7 @@ public sealed class LocalAppDiscoveryService : IAppDiscoveryService
     {
         var found = new Dictionary<string, DiscoveredApp>(StringComparer.OrdinalIgnoreCase);
 
-        // Pass 1: Instant O(1) probe of known relative paths under each root.
+        // Pass 1: Instant O(1) probe of known relative paths across all roots/drives.
         foreach (KnownAppSignature sig in _catalog)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -43,7 +79,7 @@ public sealed class LocalAppDiscoveryService : IAppDiscoveryService
             }
         }
 
-        // Pass 2: Shallow bounded scan (depth <= 2) only for apps still not found.
+        // Pass 2: Pruned recursive scan across all fixed drives only for apps not yet found.
         List<KnownAppSignature> remaining = _catalog.Where(s => !found.ContainsKey(s.Key)).ToList();
         if (remaining.Count == 0)
         {
@@ -59,7 +95,7 @@ public sealed class LocalAppDiscoveryService : IAppDiscoveryService
                 continue;
             }
 
-            ScanDirectoryShallow(root, currentDepth: 0, exeLookup, found, cancellationToken);
+            ScanDirectoryRecursive(root, currentDepth: 0, exeLookup, found, cancellationToken);
             if (found.Count == _catalog.Count)
             {
                 break;
@@ -92,7 +128,7 @@ public sealed class LocalAppDiscoveryService : IAppDiscoveryService
         return null;
     }
 
-    private static void ScanDirectoryShallow(
+    private void ScanDirectoryRecursive(
         string directory,
         int currentDepth,
         Dictionary<string, KnownAppSignature> exeLookup,
@@ -101,14 +137,23 @@ public sealed class LocalAppDiscoveryService : IAppDiscoveryService
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (found.Count == _catalog.Count)
+        {
+            return;
+        }
+
         try
         {
-            foreach (string file in Directory.EnumerateFiles(directory, "*.exe"))
+            foreach (string file in Directory.EnumerateFiles(directory, "*.exe", SafeEnumOptions))
             {
                 string fileName = Path.GetFileName(file);
                 if (exeLookup.TryGetValue(fileName, out KnownAppSignature? sig) && !found.ContainsKey(sig.Key))
                 {
                     found[sig.Key] = ToDiscoveredApp(sig, file);
+                    if (found.Count == _catalog.Count)
+                    {
+                        return;
+                    }
                 }
             }
         }
@@ -124,14 +169,24 @@ public sealed class LocalAppDiscoveryService : IAppDiscoveryService
 
         try
         {
-            foreach (string subDir in Directory.EnumerateDirectories(directory))
+            foreach (string subDir in Directory.EnumerateDirectories(directory, "*", SafeEnumOptions))
             {
-                ScanDirectoryShallow(subDir, currentDepth + 1, exeLookup, found, cancellationToken);
+                string dirName = Path.GetFileName(subDir);
+                if (SkippedDirectoryNames.Contains(dirName))
+                {
+                    continue;
+                }
+
+                ScanDirectoryRecursive(subDir, currentDepth + 1, exeLookup, found, cancellationToken);
+                if (found.Count == _catalog.Count)
+                {
+                    return;
+                }
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
         {
-            // Ignore protected system folders safely.
+            // Ignore protected or unmounted folders safely.
         }
     }
 
@@ -159,28 +214,46 @@ public sealed class LocalAppDiscoveryService : IAppDiscoveryService
         AccentColor = sig.AccentColor
     };
 
-    private static IReadOnlyList<string> BuildDefaultWindowsSearchRoots()
+    private static IReadOnlyList<string> BuildDefaultMultiDriveSearchRoots()
     {
-        var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var orderedRoots = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        AddIfNonEmpty(roots, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
-        AddIfNonEmpty(roots, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86));
+        void AddRoot(string? path)
+        {
+            if (!string.IsNullOrWhiteSpace(path) && seen.Add(path))
+            {
+                orderedRoots.Add(path);
+            }
+        }
+
+        // Priority 1: Common Windows app install locations (fastest hits).
+        AddRoot(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+        AddRoot(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86));
 
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        AddIfNonEmpty(roots, localAppData);
         if (!string.IsNullOrWhiteSpace(localAppData))
         {
-            roots.Add(Path.Combine(localAppData, "Programs"));
+            AddRoot(Path.Combine(localAppData, "Programs"));
+            AddRoot(localAppData);
         }
 
-        return roots.ToList();
-    }
-
-    private static void AddIfNonEmpty(HashSet<string> set, string path)
-    {
-        if (!string.IsNullOrWhiteSpace(path))
+        // Priority 2: All ready fixed local drives (C:\, D:\, E:\, etc.) for custom installs on secondary disks.
+        try
         {
-            set.Add(path);
+            foreach (DriveInfo drive in DriveInfo.GetDrives())
+            {
+                if (drive.DriveType == DriveType.Fixed && drive.IsReady)
+                {
+                    AddRoot(drive.RootDirectory.FullName);
+                }
+            }
         }
+        catch (IOException)
+        {
+            // Fall back to already collected standard roots.
+        }
+
+        return orderedRoots;
     }
 }
