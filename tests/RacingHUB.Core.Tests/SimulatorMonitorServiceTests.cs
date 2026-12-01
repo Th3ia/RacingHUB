@@ -25,6 +25,7 @@ public sealed class SimulatorMonitorServiceTests
     {
         public List<string> LaunchedAppNames { get; } = [];
         public List<string> ClosedProcessNames { get; } = [];
+        public List<(string ProcessName, bool ForceKill)> CloseCalls { get; } = [];
 
         public bool TryLaunch(CompanionApp app)
         {
@@ -32,9 +33,10 @@ public sealed class SimulatorMonitorServiceTests
             return true;
         }
 
-        public bool TryClose(string processName)
+        public bool TryClose(string processName, bool forceKill = false)
         {
             ClosedProcessNames.Add(processName);
+            CloseCalls.Add((processName, forceKill));
             return true;
         }
     }
@@ -155,5 +157,23 @@ public sealed class SimulatorMonitorServiceTests
 
         Assert.Equal(3, stopped);
         Assert.Equal(["FanatecControlPanel", "SimHubWPF", "iOverlay"], controller.ClosedProcessNames);
+    }
+
+    [Fact]
+    public void PerAppForceKillSetting_IsPassedToAppProcessController()
+    {
+        var (config, fanatec, simHub, _) = CreateSimRacingSetup();
+        fanatec.ForceKillOnClose = true;
+        simHub.ForceKillOnClose = false;
+
+        var inspector = new FakeProcessInspector();
+        var controller = new FakeAppProcessController();
+        var monitor = new SimulatorMonitorService(inspector, controller, config);
+        SimulatorProfile f1 = config.Simulators.Single(s => s.Id == "f1-25");
+
+        monitor.StopProfileAppsManually(f1);
+
+        Assert.Contains(("FanatecControlPanel", true), controller.CloseCalls);
+        Assert.Contains(("SimHubWPF", false), controller.CloseCalls);
     }
 }

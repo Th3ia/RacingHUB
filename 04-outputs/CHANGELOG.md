@@ -3,6 +3,9 @@
 Todos los entregables terminados, demos de interfaz y cambios relevantes de **RacingHUB** se registrarán aquí.
 
 ## [Unreleased]
+- **Elección al cerrar RacingHUB (`ClosePromptWindow` + `AppCloseBehavior`):** Al pulsar la `X`, puedes elegir entre *Minimizar a la bandeja* o *Cerrar del todo* (finalizar el proceso), con opción de *Recordar mi elección* y selector permanente en `⚙ Opciones`.
+- **Supresión real de ventanas en segundo plano (Win32 `SW_SHOWMINNOACTIVE`):** Cuando una app tiene activado *Segundo plano*, RacingHUB la minimiza automáticamente sin robar foco al simulador aunque la app (SimHub, Fanatec, overlays) ignore el flag de inicio minimizado.
+- **Control por aplicación (`Segundo plano` + `Finalizar proceso al cerrar`):** Cada app permite elegir si abrir en segundo plano o primer plano, y si finalizar el árbol de procesos (`Kill(entireProcessTree: true)`) para evitar que se quede minimizada en la bandeja o usar cierre normal de ventana. Suite ampliada a **11/11 tests**.
 - **Escaneo recursivo multi-disco con caché persistente:** `LocalAppDiscoveryService` busca en todos los discos locales fijos (`C:\`, `D:\`, `E:\`, etc.) evitando carpetas del sistema (`Windows`, `steamapps`, `node_modules`, enlaces simbólicos), se ejecuta **solo en el primer arranque** y guarda las rutas en caché dentro de `config.json` (`0%` disco/CPU en arranques posteriores).
 - **Apartado `⚙ Opciones`:** Nueva vista en la barra lateral con el estado de la caché y botón **"Re-escanear todos los discos"** bajo demanda.
 - **Escaneo automático de apps de simracing (`LocalAppDiscoveryService`):** Al iniciar (o pulsando *Buscar en PC*), busca de forma rápida y acotada en `Program Files`, `Program Files (x86)` y `LocalAppData` tus apps conocidas (**Fanatec Control Panel / FanaLab**, **SimHub**, **Trading Paints**, **SimConnect Manager** y **Edge Overlays**) y las muestra como sugerencias de 1 clic.

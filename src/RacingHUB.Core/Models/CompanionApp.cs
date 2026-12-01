@@ -2,7 +2,7 @@ namespace RacingHUB.Core.Models;
 
 /// <summary>
 /// Represents an external companion application (e.g., SimHub, Fanatec Control Panel, overlays)
-/// that RacingHUB can launch in the background and optionally close when a simulator exits.
+/// that RacingHUB can launch in the background and optionally terminate when a simulator exits.
 /// </summary>
 public sealed record CompanionApp
 {
@@ -16,11 +16,21 @@ public sealed record CompanionApp
 
     /// <summary>
     /// Process name without the ".exe" extension used to detect if the app is already running
-    /// and to close it cleanly when the simulator exits.
+    /// and to close/terminate it when requested.
     /// </summary>
     public string ProcessName { get; init; } = string.Empty;
 
-    public bool StartMinimized { get; init; } = true;
+    /// <summary>
+    /// When true, launches minimized / suppressed into the background without stealing focus from the simulator.
+    /// When false, launches normally in the foreground.
+    /// </summary>
+    public bool StartMinimized { get; set; } = true;
+
+    /// <summary>
+    /// When true, ensures the process tree is terminated if a normal close leaves it minimized in the taskbar/tray.
+    /// When false, only requests a normal window close (WM_CLOSE).
+    /// </summary>
+    public bool ForceKillOnClose { get; set; } = true;
 
     /// <summary>
     /// Returns the effective process name, falling back to the executable filename without extension.

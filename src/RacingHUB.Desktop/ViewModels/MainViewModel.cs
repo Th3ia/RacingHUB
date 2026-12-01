@@ -60,6 +60,11 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty]
     private bool _isOptionsViewOpen;
 
+    [ObservableProperty]
+    private int _selectedCloseBehaviorIndex;
+
+    public AppCloseBehavior CloseBehavior => _configuration.CloseBehavior;
+
     public bool HasCompanionApps => CompanionApps.Count > 0;
 
     public bool ShowEmptyAppsState => CompanionApps.Count == 0;
@@ -122,6 +127,33 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         OnPropertyChanged(nameof(ScanButtonText));
     }
 
+    partial void OnSelectedCloseBehaviorIndexChanged(int value)
+    {
+        AppCloseBehavior behavior = value switch
+        {
+            1 => AppCloseBehavior.MinimizeToTray,
+            2 => AppCloseBehavior.ExitApplication,
+            _ => AppCloseBehavior.Ask
+        };
+
+        if (_configuration.CloseBehavior == behavior)
+        {
+            return;
+        }
+
+        _configuration.CloseBehavior = behavior;
+        OnPropertyChanged(nameof(CloseBehavior));
+        PersistConfigurationFireAndForget();
+    }
+
+    public void SetCloseBehavior(AppCloseBehavior behavior)
+    {
+        _configuration.CloseBehavior = behavior;
+        SelectedCloseBehaviorIndex = (int)behavior;
+        OnPropertyChanged(nameof(CloseBehavior));
+        PersistConfigurationFireAndForget();
+    }
+
     [RelayCommand]
     private void ToggleOptionsView()
     {
@@ -129,37 +161,41 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     [RelayCommand]
-    private void LaunchSelectedSimulatorApps()
+    private async Task LaunchSelectedSimulatorAppsAsync()
     {
         if (SelectedSimulator is null || _monitorService is null)
         {
             return;
         }
 
-        if (SelectedSimulator.Model.EnabledAppIds.Count == 0)
+        SimulatorItemViewModel targetSim = SelectedSimulator;
+        if (targetSim.Model.EnabledAppIds.Count == 0)
         {
-            StatusMessage = $"No hay apps marcadas para {SelectedSimulator.DisplayName}.";
+            StatusMessage = $"No hay apps marcadas para {targetSim.DisplayName}.";
             return;
         }
 
-        int launched = _monitorService.LaunchProfileAppsManually(SelectedSimulator.Model);
+        StatusMessage = $"Lanzando apps de {targetSim.DisplayName}...";
+        int launched = await Task.Run(() => _monitorService.LaunchProfileAppsManually(targetSim.Model));
         StatusMessage = launched > 0
-            ? $"{launched} app(s) lanzadas manualmente para {SelectedSimulator.DisplayName}."
-            : $"Las apps de {SelectedSimulator.DisplayName} ya estaban abiertas o no se encontró el .exe.";
+            ? $"{launched} app(s) lanzadas para {targetSim.DisplayName}."
+            : $"Las apps de {targetSim.DisplayName} ya estaban abiertas o no se encontró el .exe.";
     }
 
     [RelayCommand]
-    private void StopSelectedSimulatorApps()
+    private async Task StopSelectedSimulatorAppsAsync()
     {
         if (SelectedSimulator is null || _monitorService is null)
         {
             return;
         }
 
-        int closed = _monitorService.StopProfileAppsManually(SelectedSimulator.Model);
+        SimulatorItemViewModel targetSim = SelectedSimulator;
+        StatusMessage = $"Cerrando apps de {targetSim.DisplayName}...";
+        int closed = await Task.Run(() => _monitorService.StopProfileAppsManually(targetSim.Model));
         StatusMessage = closed > 0
-            ? $"{closed} app(s) detenidas."
-            : $"No había apps activas que detener para {SelectedSimulator.DisplayName}.";
+            ? $"{closed} app(s) cerradas/finalizadas."
+            : $"No había apps activas que detener para {targetSim.DisplayName}.";
     }
 
     [RelayCommand]
@@ -198,12 +234,13 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         {
             Name = displayName,
             ExecutablePath = executablePath,
-            StartMinimized = true
+            StartMinimized = true,
+            ForceKillOnClose = true
         };
 
         _configuration.CompanionApps.Add(app);
 
-        var vm = new CompanionAppItemViewModel(app, OnAppToggledForSelectedSimulator);
+        var vm = new CompanionAppItemViewModel(app, OnAppToggledForSelectedSimulator, OnConfigurationMutated);
         if (SelectedSimulator is not null)
         {
             SelectedSimulator.Model.EnabledAppIds.Add(app.Id);
@@ -368,10 +405,11 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CompanionApps.Clear();
         foreach (CompanionApp app in config.CompanionApps)
         {
-            CompanionApps.Add(new CompanionAppItemViewModel(app, OnAppToggledForSelectedSimulator));
+            CompanionApps.Add(new CompanionAppItemViewModel(app, OnAppToggledForSelectedSimulator, OnConfigurationMutated));
         }
 
         SelectedSimulator = Simulators.FirstOrDefault();
+        SelectedCloseBehaviorIndex = (int)config.CloseBehavior;
         SyncAppCheckboxesForSelectedSimulator();
         NotifyAppsCollectionChanged();
     }

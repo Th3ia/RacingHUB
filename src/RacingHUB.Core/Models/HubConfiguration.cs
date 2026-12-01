@@ -1,6 +1,16 @@
 namespace RacingHUB.Core.Models;
 
 /// <summary>
+/// Controls what happens when the user clicks the main window's close (X) button.
+/// </summary>
+public enum AppCloseBehavior
+{
+    Ask = 0,
+    MinimizeToTray = 1,
+    ExitApplication = 2
+}
+
+/// <summary>
 /// Root persistent configuration for RacingHUB.
 /// </summary>
 public sealed class HubConfiguration
@@ -22,6 +32,11 @@ public sealed class HubConfiguration
     /// Cached paths of known sim-racing companion apps discovered across local drives.
     /// </summary>
     public List<DiscoveredApp> CachedDiscoveredApps { get; init; } = [];
+
+    /// <summary>
+    /// Behavior when the user clicks the close (X) button on RacingHUB's main window.
+    /// </summary>
+    public AppCloseBehavior CloseBehavior { get; set; } = AppCloseBehavior.Ask;
 
     /// <summary>
     /// Background check interval in milliseconds. Higher values minimize CPU usage.

@@ -6,18 +6,25 @@ using RacingHUB.Desktop.Services;
 namespace RacingHUB.Desktop.ViewModels;
 
 /// <summary>
-/// ViewModel representing a companion app (Fanatec, SimHub, Overlay...) and whether
-/// it is checked for the currently selected simulator.
+/// ViewModel representing a companion app (Fanatec, SimHub, Overlay...) with per-simulator selection
+/// and per-app behavior settings (background launch and force-terminate on close).
 /// </summary>
 public sealed partial class CompanionAppItemViewModel : ViewModelBase
 {
     private readonly Action<Guid, bool> _onSelectionToggled;
+    private readonly Action _onSettingsChanged;
     private bool _suppressNotification;
 
-    public CompanionAppItemViewModel(CompanionApp model, Action<Guid, bool> onSelectionToggled)
+    public CompanionAppItemViewModel(
+        CompanionApp model,
+        Action<Guid, bool> onSelectionToggled,
+        Action onSettingsChanged)
     {
         Model = model;
         _onSelectionToggled = onSelectionToggled;
+        _onSettingsChanged = onSettingsChanged;
+        _startMinimized = model.StartMinimized;
+        _forceKillOnClose = model.ForceKillOnClose;
         AppIcon = WindowsAppIconLoader.TryLoadIcon(model.ExecutablePath);
     }
 
@@ -43,6 +50,12 @@ public sealed partial class CompanionAppItemViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isSelectedForSimulator;
 
+    [ObservableProperty]
+    private bool _startMinimized;
+
+    [ObservableProperty]
+    private bool _forceKillOnClose;
+
     public void SetSelectionSilently(bool isSelected)
     {
         _suppressNotification = true;
@@ -58,5 +71,17 @@ public sealed partial class CompanionAppItemViewModel : ViewModelBase
         }
 
         _onSelectionToggled(Id, value);
+    }
+
+    partial void OnStartMinimizedChanged(bool value)
+    {
+        Model.StartMinimized = value;
+        _onSettingsChanged();
+    }
+
+    partial void OnForceKillOnCloseChanged(bool value)
+    {
+        Model.ForceKillOnClose = value;
+        _onSettingsChanged();
     }
 }

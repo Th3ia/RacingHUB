@@ -233,53 +233,75 @@
                             <ItemsControl ItemsSource="{Binding CompanionApps}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:CompanionAppItemViewModel">
-                                        <Grid ColumnDefinitions="*,Auto" Margin="8,6">
-                                            <CheckBox Grid.Column="0"
-                                                      IsChecked="{Binding IsSelectedForSimulator}"
-                                                      VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,0,0,0" VerticalAlignment="Center">
-                                                    <!-- Real Windows .exe icon or monogram fallback -->
-                                                    <Border Width="26" Height="26"
-                                                            CornerRadius="6"
-                                                            Background="#263245"
-                                                            VerticalAlignment="Center">
-                                                        <Panel>
-                                                            <Image Source="{Binding AppIcon}"
-                                                                   Width="20" Height="20"
-                                                                   IsVisible="{Binding HasNativeIcon}" />
-                                                            <TextBlock Text="{Binding Monogram}"
-                                                                       FontSize="10"
-                                                                       FontWeight="Bold"
-                                                                       Foreground="#DCE6F5"
-                                                                       HorizontalAlignment="Center"
-                                                                       VerticalAlignment="Center"
-                                                                       IsVisible="{Binding UseMonogramFallback}" />
-                                                        </Panel>
-                                                    </Border>
-                                                    <StackPanel Spacing="1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}"
-                                                                   FontSize="13"
-                                                                   FontWeight="Medium"
-                                                                   Foreground="#E6EDF7" />
-                                                        <TextBlock Text="{Binding ExecutablePath}"
-                                                                   FontSize="11"
-                                                                   Foreground="#7D899C"
-                                                                   TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </CheckBox>
+                                        <Border BorderBrush="#263042"
+                                                BorderThickness="0,0,0,1"
+                                                Padding="8,8">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <CheckBox Grid.Column="0"
+                                                              IsChecked="{Binding IsSelectedForSimulator}"
+                                                              VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,0,0,0" VerticalAlignment="Center">
+                                                            <!-- Real Windows .exe icon or monogram fallback -->
+                                                            <Border Width="26" Height="26"
+                                                                    CornerRadius="6"
+                                                                    Background="#263245"
+                                                                    VerticalAlignment="Center">
+                                                                <Panel>
+                                                                    <Image Source="{Binding AppIcon}"
+                                                                           Width="20" Height="20"
+                                                                           IsVisible="{Binding HasNativeIcon}" />
+                                                                    <TextBlock Text="{Binding Monogram}"
+                                                                               FontSize="10"
+                                                                               FontWeight="Bold"
+                                                                               Foreground="#DCE6F5"
+                                                                               HorizontalAlignment="Center"
+                                                                               VerticalAlignment="Center"
+                                                                               IsVisible="{Binding UseMonogramFallback}" />
+                                                                </Panel>
+                                                            </Border>
+                                                            <StackPanel Spacing="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}"
+                                                                           FontSize="13"
+                                                                           FontWeight="Medium"
+                                                                           Foreground="#E6EDF7" />
+                                                                <TextBlock Text="{Binding ExecutablePath}"
+                                                                           FontSize="11"
+                                                                           Foreground="#7D899C"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </CheckBox>
 
-                                            <Button Grid.Column="1"
-                                                    Content="✕"
-                                                    ToolTip.Tip="Eliminar app del catálogo"
-                                                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemoveCompanionAppCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    Background="Transparent"
-                                                    Foreground="#7D899C"
-                                                    BorderThickness="0"
-                                                    Padding="8,4"
-                                                    VerticalAlignment="Center" />
-                                        </Grid>
+                                                    <Button Grid.Column="1"
+                                                            Content="✕"
+                                                            ToolTip.Tip="Eliminar app del catálogo"
+                                                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemoveCompanionAppCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            Background="Transparent"
+                                                            Foreground="#7D899C"
+                                                            BorderThickness="0"
+                                                            Padding="8,4"
+                                                            VerticalAlignment="Center" />
+                                                </Grid>
+
+                                                <!-- Compact per-app launch & close behavior -->
+                                                <StackPanel Orientation="Horizontal" Spacing="18" Margin="30,0,0,0">
+                                                    <CheckBox IsChecked="{Binding StartMinimized}"
+                                                              ToolTip.Tip="Marcado: abre en segundo plano/minimizada sin robar foco al simulador. Desmarcado: abre en primer plano.">
+                                                        <TextBlock Text="Segundo plano"
+                                                                   FontSize="11"
+                                                                   Foreground="#9FB0C7" />
+                                                    </CheckBox>
+                                                    <CheckBox IsChecked="{Binding ForceKillOnClose}"
+                                                              ToolTip.Tip="Marcado: finaliza el proceso por completo para que no se quede en la bandeja. Desmarcado: cierre normal de ventana.">
+                                                        <TextBlock Text="Finalizar proceso al cerrar"
+                                                                   FontSize="11"
+                                                                   Foreground="#9FB0C7" />
+                                                    </CheckBox>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -457,24 +479,31 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Background Performance Info Card -->
+                    <!-- Background Performance & Close Behavior Card -->
                     <Border Background="#1D2430"
                             BorderBrush="#283142"
                             BorderThickness="1"
                             CornerRadius="10"
                             Padding="20,18">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="Rendimiento en segundo plano"
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Comportamiento al pulsar cerrar (X)"
                                        FontSize="14"
                                        FontWeight="SemiBold"
                                        Foreground="#E6EDF7" />
-                            <TextBlock Text="• Al cerrar esta ventana (X), RacingHUB se oculta en la bandeja del sistema (0% GPU) manteniendo el monitor activo."
+                            <TextBlock Text="Elige si al cerrar la ventana prefieres que RacingHUB te pregunte, se minimice a la bandeja (0% GPU) o se cierre del todo."
                                        FontSize="12"
                                        Foreground="#8A96A8"
                                        TextWrapping="Wrap" />
+                            <ComboBox SelectedIndex="{Binding SelectedCloseBehaviorIndex}"
+                                      Width="320"
+                                      HorizontalAlignment="Left">
+                                <ComboBoxItem Content="Preguntar siempre al cerrar" />
+                                <ComboBoxItem Content="Minimizar a la bandeja (segundo plano)" />
+                                <ComboBoxItem Content="Cerrar del todo (finalizar proceso)" />
+                            </ComboBox>
                             <TextBlock Text="• El monitor comprueba procesos cada 2 segundos reutilizando memoria para evitar tirones en el simulador."
-                                       FontSize="12"
-                                       Foreground="#8A96A8"
+                                       FontSize="11"
+                                       Foreground="#7D899C"
                                        TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>

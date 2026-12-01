@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
+using RacingHUB.Core.Models;
 using RacingHUB.Core.Services;
 using RacingHUB.Desktop.ViewModels;
 using RacingHUB.Desktop.Views;
@@ -38,16 +39,51 @@ public partial class App : Application
                 DataContext = _mainViewModel
             };
 
-            // Hide to System Tray on close so the lightweight monitor keeps running with 0% GPU.
-            _mainWindow.Closing += (_, e) =>
+            // Respect user's close preference: Ask, Minimize to System Tray, or Exit completely.
+            _mainWindow.Closing += async (_, e) =>
             {
                 if (_isExplicitExit)
                 {
                     return;
                 }
 
+                AppCloseBehavior behavior = _mainViewModel.CloseBehavior;
+                if (behavior == AppCloseBehavior.ExitApplication)
+                {
+                    _isExplicitExit = true;
+                    desktop.Shutdown();
+                    return;
+                }
+
                 e.Cancel = true;
-                _mainWindow.Hide();
+
+                if (behavior == AppCloseBehavior.MinimizeToTray)
+                {
+                    _mainWindow.Hide();
+                    return;
+                }
+
+                var prompt = new ClosePromptWindow();
+                ClosePromptResult? result = await prompt.ShowDialog<ClosePromptResult?>(_mainWindow);
+                if (result?.ChosenBehavior is null)
+                {
+                    return;
+                }
+
+                if (result.RememberChoice)
+                {
+                    _mainViewModel.SetCloseBehavior(result.ChosenBehavior.Value);
+                }
+
+                if (result.ChosenBehavior == AppCloseBehavior.MinimizeToTray)
+                {
+                    _mainWindow.Hide();
+                }
+                else if (result.ChosenBehavior == AppCloseBehavior.ExitApplication)
+                {
+                    _isExplicitExit = true;
+                    desktop.Shutdown();
+                }
             };
 
             desktop.MainWindow = _mainWindow;

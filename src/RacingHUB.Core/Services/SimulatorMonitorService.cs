@@ -211,7 +211,7 @@ public sealed class SimulatorMonitorService : IAsyncDisposable
                 continue;
             }
 
-            if (_appController.TryClose(app.GetEffectiveProcessName()))
+            if (_appController.TryClose(app.GetEffectiveProcessName(), app.ForceKillOnClose))
             {
                 closedCount++;
                 closedIds.Add(app.Id);
@@ -230,7 +230,7 @@ public sealed class SimulatorMonitorService : IAsyncDisposable
             }
 
             CompanionApp? app = FindAppById(config, appId);
-            if (app is not null && _appController.TryClose(app.GetEffectiveProcessName()))
+            if (app is not null && _appController.TryClose(app.GetEffectiveProcessName(), app.ForceKillOnClose))
             {
                 closedCount++;
                 AppClosed?.Invoke(app);
@@ -279,7 +279,7 @@ public sealed class SimulatorMonitorService : IAsyncDisposable
             }
 
             string processName = app.GetEffectiveProcessName();
-            if (_appController.TryClose(processName))
+            if (_appController.TryClose(processName, app.ForceKillOnClose))
             {
                 AppClosed?.Invoke(app);
             }

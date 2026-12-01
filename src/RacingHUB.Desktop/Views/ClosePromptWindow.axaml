@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RacingHUB.Desktop.Views.ClosePromptWindow"
+        Title="Cerrar RacingHUB"
+        Width="400" Height="205"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#171C24">
+
+    <Border Padding="20">
+        <Grid RowDefinitions="Auto,*,Auto,Auto">
+            <TextBlock Grid.Row="0"
+                       Text="¿Qué quieres hacer al cerrar RacingHUB?"
+                       FontSize="15"
+                       FontWeight="SemiBold"
+                       Foreground="#F0F5FC" />
+
+            <TextBlock Grid.Row="1"
+                       Text="Si lo minimizas a la bandeja seguirá detectando tus simuladores en segundo plano (0% GPU). Si lo cierras del todo, el proceso finalizará."
+                       FontSize="12"
+                       Foreground="#9FB0C7"
+                       TextWrapping="Wrap"
+                       Margin="0,8,0,10" />
+
+            <CheckBox Grid.Row="2"
+                      x:Name="RememberCheckBox"
+                      Content="Recordar mi elección (puedes cambiarlo en Opciones)"
+                      FontSize="11"
+                      Foreground="#8FA2BD"
+                      Margin="0,0,0,14" />
+
+            <StackPanel Grid.Row="3"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="8">
+                <Button Content="Cancelar"
+                        Click="OnCancelClicked"
+                        Background="Transparent"
+                        Foreground="#8A96A8"
+                        BorderThickness="0"
+                        Padding="10,7"
+                        FontSize="12" />
+                <Button Content="Minimizar a bandeja"
+                        Click="OnMinimizeClicked"
+                        Background="#263245"
+                        Foreground="#E6EDF7"
+                        CornerRadius="6"
+                        Padding="12,7"
+                        FontSize="12"
+                        FontWeight="SemiBold" />
+                <Button Classes="action-stop"
+                        Content="Cerrar del todo"
+                        Click="OnExitClicked"
+                        Padding="12,7"
+                        FontSize="12" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
