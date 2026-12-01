@@ -1,0 +1,369 @@
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RacingHUB.Core.Abstractions;
+using RacingHUB.Core.Catalog;
+using RacingHUB.Core.Models;
+using RacingHUB.Core.Services;
+
+namespace RacingHUB.Desktop.ViewModels;
+
+public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
+{
+    private readonly IConfigurationStore? _configStore;
+    private readonly SimulatorMonitorService? _monitorService;
+    private HubConfiguration _configuration;
+
+    /// <summary>
+    /// Parameterless constructor used by the Avalonia XAML designer previewer.
+    /// </summary>
+    public MainViewModel()
+    {
+        _configuration = DefaultSimulators.CreateInitialConfiguration();
+        PopulateFromConfiguration(_configuration);
+        StatusMessage = "Vista previa de diseño";
+    }
+
+    public MainViewModel(
+        IConfigurationStore configStore,
+        IProcessInspector processInspector,
+        IAppProcessController appController)
+    {
+        _configStore = configStore;
+        _configuration = DefaultSimulators.CreateInitialConfiguration();
+        _monitorService = new SimulatorMonitorService(processInspector, appController, _configuration);
+        SubscribeMonitorEvents(_monitorService);
+    }
+
+    public ObservableCollection<SimulatorItemViewModel> Simulators { get; } = [];
+
+    public ObservableCollection<CompanionAppItemViewModel> CompanionApps { get; } = [];
+
+    [ObservableProperty]
+    private SimulatorItemViewModel? _selectedSimulator;
+
+    [ObservableProperty]
+    private string _statusMessage = "Monitor activo — esperando simulador...";
+
+    [ObservableProperty]
+    private bool _isMonitorActive;
+
+    public bool HasCompanionApps => CompanionApps.Count > 0;
+
+    public bool ShowEmptyAppsState => CompanionApps.Count == 0;
+
+    public async Task InitializeAsync()
+    {
+        if (_configStore is null || _monitorService is null)
+        {
+            return;
+        }
+
+        _configuration = await _configStore.LoadAsync();
+        PopulateFromConfiguration(_configuration);
+
+        _monitorService.UpdateConfiguration(_configuration);
+        _monitorService.Start();
+        IsMonitorActive = _monitorService.IsRunning;
+        StatusMessage = "Monitor activo — esperando simulador...";
+    }
+
+    partial void OnSelectedSimulatorChanged(SimulatorItemViewModel? value)
+    {
+        SyncAppCheckboxesForSelectedSimulator();
+    }
+
+    [RelayCommand]
+    private void LaunchSelectedSimulatorApps()
+    {
+        if (SelectedSimulator is null || _monitorService is null)
+        {
+            return;
+        }
+
+        if (SelectedSimulator.Model.EnabledAppIds.Count == 0)
+        {
+            StatusMessage = $"No hay apps marcadas para {SelectedSimulator.DisplayName}.";
+            return;
+        }
+
+        int launched = _monitorService.LaunchProfileAppsManually(SelectedSimulator.Model);
+        StatusMessage = launched > 0
+            ? $"{launched} app(s) lanzadas manualmente para {SelectedSimulator.DisplayName}."
+            : $"Las apps de {SelectedSimulator.DisplayName} ya estaban abiertas o no se encontró el .exe.";
+    }
+
+    [RelayCommand]
+    private void StopSelectedSimulatorApps()
+    {
+        if (SelectedSimulator is null || _monitorService is null)
+        {
+            return;
+        }
+
+        int closed = _monitorService.StopProfileAppsManually(SelectedSimulator.Model);
+        StatusMessage = closed > 0
+            ? $"{closed} app(s) detenidas."
+            : $"No había apps activas que detener para {SelectedSimulator.DisplayName}.";
+    }
+
+    [RelayCommand]
+    private void RemoveCompanionApp(CompanionAppItemViewModel? appVm)
+    {
+        if (appVm is null)
+        {
+            return;
+        }
+
+        _configuration.CompanionApps.RemoveAll(a => a.Id == appVm.Id);
+        foreach (SimulatorProfile sim in _configuration.Simulators)
+        {
+            sim.EnabledAppIds.Remove(appVm.Id);
+        }
+
+        CompanionApps.Remove(appVm);
+        RefreshAllSimulatorCounts();
+        NotifyAppsCollectionChanged();
+        PersistConfigurationFireAndForget();
+        StatusMessage = $"App '{appVm.Name}' eliminada del catálogo.";
+    }
+
+    public void AddCompanionApp(string executablePath, string? customName = null)
+    {
+        if (string.IsNullOrWhiteSpace(executablePath))
+        {
+            return;
+        }
+
+        string displayName = string.IsNullOrWhiteSpace(customName)
+            ? Path.GetFileNameWithoutExtension(executablePath)
+            : customName.Trim();
+
+        var app = new CompanionApp
+        {
+            Name = displayName,
+            ExecutablePath = executablePath,
+            StartMinimized = true
+        };
+
+        _configuration.CompanionApps.Add(app);
+
+        var vm = new CompanionAppItemViewModel(app, OnAppToggledForSelectedSimulator);
+        if (SelectedSimulator is not null)
+        {
+            SelectedSimulator.Model.EnabledAppIds.Add(app.Id);
+            vm.SetSelectionSilently(true);
+            SelectedSimulator.RefreshLinkedAppsCount();
+        }
+
+        CompanionApps.Add(vm);
+        NotifyAppsCollectionChanged();
+        PersistConfigurationFireAndForget();
+        StatusMessage = $"App '{displayName}' añadida y vinculada.";
+    }
+
+    public void AddCustomSimulator(string executablePath, string? customDisplayName = null)
+    {
+        if (string.IsNullOrWhiteSpace(executablePath))
+        {
+            return;
+        }
+
+        int lastSeparator = executablePath.LastIndexOfAny(['\\', '/']);
+        string fileName = lastSeparator >= 0 ? executablePath[(lastSeparator + 1)..] : executablePath;
+        string processName = Path.GetFileNameWithoutExtension(fileName);
+
+        if (string.IsNullOrWhiteSpace(processName))
+        {
+            return;
+        }
+
+        string displayName = string.IsNullOrWhiteSpace(customDisplayName)
+            ? processName
+            : customDisplayName.Trim();
+
+        var profile = new SimulatorProfile
+        {
+            Id = $"custom-{Guid.NewGuid():N}",
+            DisplayName = displayName,
+            ProcessNames = [processName],
+            CloseAppsOnExit = true,
+            IsEnabled = true
+        };
+
+        _configuration.Simulators.Add(profile);
+        var simVm = new SimulatorItemViewModel(profile, OnConfigurationMutated);
+        simVm.RefreshLinkedAppsCount();
+        Simulators.Add(simVm);
+        SelectedSimulator = simVm;
+
+        OnConfigurationMutated();
+        StatusMessage = $"Juego '{displayName}' añadido ({processName}.exe).";
+    }
+
+    [RelayCommand]
+    private void RemoveSelectedSimulator()
+    {
+        if (SelectedSimulator is null)
+        {
+            return;
+        }
+
+        SimulatorItemViewModel toRemove = SelectedSimulator;
+        _configuration.Simulators.RemoveAll(s => s.Id == toRemove.Id);
+        Simulators.Remove(toRemove);
+        SelectedSimulator = Simulators.FirstOrDefault();
+
+        OnConfigurationMutated();
+        StatusMessage = $"Juego '{toRemove.DisplayName}' eliminado.";
+    }
+
+    public void CloseAllLaunchedAppsFromTray()
+    {
+        if (_monitorService is null)
+        {
+            return;
+        }
+
+        _monitorService.CloseAllLaunchedApps();
+        StatusMessage = "Apps lanzadas cerradas desde la bandeja del sistema.";
+    }
+
+    private void PopulateFromConfiguration(HubConfiguration config)
+    {
+        Simulators.Clear();
+        foreach (SimulatorProfile sim in config.Simulators)
+        {
+            var simVm = new SimulatorItemViewModel(sim, OnConfigurationMutated);
+            simVm.RefreshLinkedAppsCount();
+            Simulators.Add(simVm);
+        }
+
+        CompanionApps.Clear();
+        foreach (CompanionApp app in config.CompanionApps)
+        {
+            CompanionApps.Add(new CompanionAppItemViewModel(app, OnAppToggledForSelectedSimulator));
+        }
+
+        SelectedSimulator = Simulators.FirstOrDefault();
+        SyncAppCheckboxesForSelectedSimulator();
+        NotifyAppsCollectionChanged();
+    }
+
+    private void OnAppToggledForSelectedSimulator(Guid appId, bool isEnabled)
+    {
+        if (SelectedSimulator is null)
+        {
+            return;
+        }
+
+        List<Guid> enabledIds = SelectedSimulator.Model.EnabledAppIds;
+        if (isEnabled && !enabledIds.Contains(appId))
+        {
+            enabledIds.Add(appId);
+        }
+        else if (!isEnabled)
+        {
+            enabledIds.Remove(appId);
+        }
+
+        SelectedSimulator.RefreshLinkedAppsCount();
+        OnConfigurationMutated();
+    }
+
+    private void OnConfigurationMutated()
+    {
+        _monitorService?.UpdateConfiguration(_configuration);
+        PersistConfigurationFireAndForget();
+    }
+
+    private void SyncAppCheckboxesForSelectedSimulator()
+    {
+        HashSet<Guid> enabledIds = SelectedSimulator is null
+            ? []
+            : [.. SelectedSimulator.Model.EnabledAppIds];
+
+        foreach (CompanionAppItemViewModel appVm in CompanionApps)
+        {
+            appVm.SetSelectionSilently(enabledIds.Contains(appVm.Id));
+        }
+    }
+
+    private void RefreshAllSimulatorCounts()
+    {
+        foreach (SimulatorItemViewModel sim in Simulators)
+        {
+            sim.RefreshLinkedAppsCount();
+        }
+    }
+
+    private void NotifyAppsCollectionChanged()
+    {
+        OnPropertyChanged(nameof(HasCompanionApps));
+        OnPropertyChanged(nameof(ShowEmptyAppsState));
+    }
+
+    private void PersistConfigurationFireAndForget()
+    {
+        if (_configStore is null)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _configStore.SaveAsync(_configuration).ConfigureAwait(false);
+            }
+            catch (IOException)
+            {
+                // Ignore transient file lock; next mutation will persist.
+            }
+        });
+    }
+
+    private void SubscribeMonitorEvents(SimulatorMonitorService monitor)
+    {
+        monitor.SimulatorStarted += sim => Dispatcher.UIThread.Post(() =>
+        {
+            UpdateDetectedSimulator(sim.Id, isRunning: true);
+            StatusMessage = $"{sim.DisplayName} detectado — lanzando apps vinculadas...";
+        });
+
+        monitor.SimulatorStopped += sim => Dispatcher.UIThread.Post(() =>
+        {
+            UpdateDetectedSimulator(sim.Id, isRunning: false);
+            StatusMessage = sim.CloseAppsOnExit
+                ? $"{sim.DisplayName} cerrado — apps detenidas automáticamente."
+                : $"{sim.DisplayName} cerrado — apps mantenidas abiertas.";
+        });
+
+        monitor.AppLaunched += app => Dispatcher.UIThread.Post(() =>
+        {
+            StatusMessage = $"Lanzada en segundo plano: {app.Name}";
+        });
+
+        monitor.AppClosed += app => Dispatcher.UIThread.Post(() =>
+        {
+            StatusMessage = $"Cerrada: {app.Name}";
+        });
+    }
+
+    private void UpdateDetectedSimulator(string simId, bool isRunning)
+    {
+        foreach (SimulatorItemViewModel sim in Simulators)
+        {
+            sim.IsDetectedRunning = isRunning && sim.Id == simId;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_monitorService is not null)
+        {
+            await _monitorService.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+}

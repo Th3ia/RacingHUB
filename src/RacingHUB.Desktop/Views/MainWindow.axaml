@@ -1,0 +1,321 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RacingHUB.Desktop.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="920" d:DesignHeight="580"
+        Width="920" Height="580"
+        MinWidth="760" MinHeight="480"
+        x:Class="RacingHUB.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="RacingHUB"
+        Background="#13171E">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="*,Auto">
+        <!-- Main Steam-like 2-column layout -->
+        <Grid Grid.Row="0" ColumnDefinitions="240,*">
+
+            <!-- LEFT SIDEBAR: Games library -->
+            <Border Grid.Column="0"
+                    Background="#10141A"
+                    BorderBrush="#232A36"
+                    BorderThickness="0,0,1,0">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <!-- Brand header -->
+                    <StackPanel Grid.Row="0" Margin="16,16,12,12" Spacing="8">
+                        <TextBlock Text="RACINGHUB"
+                                   FontSize="15"
+                                   FontWeight="Bold"
+                                   LetterSpacing="1.2"
+                                   Foreground="#E6EDF7" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="Simuladores"
+                                       FontSize="12"
+                                       Foreground="#7D899C"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="1"
+                                    Content="+ Juego"
+                                    Click="OnAddGameClicked"
+                                    ToolTip.Tip="Añadir otro juego seleccionando su .exe"
+                                    Background="Transparent"
+                                    Foreground="#6EA8FE"
+                                    BorderThickness="0"
+                                    Padding="6,2"
+                                    FontSize="11" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Simulator List -->
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding Simulators}"
+                             SelectedItem="{Binding SelectedSimulator}"
+                             Background="Transparent"
+                             Padding="8,0">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SimulatorItemViewModel">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,6">
+                                    <!-- Active dot -->
+                                    <Ellipse Grid.Column="0"
+                                             Width="8" Height="8"
+                                             Margin="0,0,10,0"
+                                             VerticalAlignment="Center"
+                                             Fill="#2ECC71"
+                                             IsVisible="{Binding IsDetectedRunning}" />
+                                    <Ellipse Grid.Column="0"
+                                             Width="8" Height="8"
+                                             Margin="0,0,10,0"
+                                             VerticalAlignment="Center"
+                                             Fill="#3A4454"
+                                             IsVisible="{Binding !IsDetectedRunning}" />
+
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding DisplayName}"
+                                               FontSize="13"
+                                               Foreground="#E6EDF7"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" />
+
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding LinkedAppsCount}"
+                                               FontSize="11"
+                                               Foreground="#7D899C"
+                                               Margin="8,0,0,0"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- Sidebar bottom action: Add companion app -->
+                    <Border Grid.Row="2"
+                            Padding="12"
+                            BorderBrush="#232A36"
+                            BorderThickness="0,1,0,0">
+                        <Button Content="+ Añadir app (.exe)"
+                                Click="OnAddAppClicked"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Background="#1C2330"
+                                Foreground="#D4DFEE"
+                                CornerRadius="6"
+                                Padding="10,8"
+                                FontSize="12" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- RIGHT DETAIL PANEL: Selected Game Profile -->
+            <ScrollViewer Grid.Column="1"
+                          Background="#171C24"
+                          Padding="28,24">
+                <StackPanel Spacing="22"
+                            IsVisible="{Binding SelectedSimulator, Converter={x:Static ObjectConverters.IsNotNull}}">
+
+                    <!-- Profile Header + Minimalist Green/Red Buttons -->
+                    <Border Background="#1D2430"
+                            BorderBrush="#283142"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="20,18">
+                        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding SelectedSimulator.DisplayName}"
+                                               FontSize="22"
+                                               FontWeight="SemiBold"
+                                               Foreground="#F0F5FC" />
+                                    <Border Background="#242E3D"
+                                            CornerRadius="10"
+                                            Padding="8,3"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SelectedSimulator.StatusBadgeText}"
+                                                   FontSize="11"
+                                                   Foreground="#9FB0C7" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding SelectedSimulator.ProcessSummary, StringFormat='Proceso: {0}'}"
+                                           FontSize="12"
+                                           Foreground="#7D899C" />
+                            </StackPanel>
+
+                            <!-- Minimalist Green & Red manual controls -->
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <Button Classes="action-launch"
+                                        Content="▶ Lanzar"
+                                        ToolTip.Tip="Lanzar manualmente las apps marcadas para este juego"
+                                        Command="{Binding LaunchSelectedSimulatorAppsCommand}" />
+                                <Button Classes="action-stop"
+                                        Content="■ Detener"
+                                        ToolTip.Tip="Cerrar manualmente las apps lanzadas para este juego"
+                                        Command="{Binding StopSelectedSimulatorAppsCommand}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Section 1: Linked Companion Apps -->
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="Apps vinculadas"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="#D7E1EE"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="1"
+                                    Content="+ Añadir .exe"
+                                    Click="OnAddAppClicked"
+                                    Background="Transparent"
+                                    Foreground="#6EA8FE"
+                                    BorderThickness="0"
+                                    Padding="6,2"
+                                    FontSize="12" />
+                        </Grid>
+
+                        <!-- Empty state (first use) -->
+                        <Border IsVisible="{Binding ShowEmptyAppsState}"
+                                Background="#1D2430"
+                                BorderBrush="#283142"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="20">
+                            <StackPanel Spacing="10" HorizontalAlignment="Center">
+                                <TextBlock Text="Todavía no has añadido ninguna app auxiliar"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="#D7E1EE"
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="Añade Fanatec, SimHub, tu overlay o cualquier .exe una sola vez y marca cuáles usar en cada juego."
+                                           FontSize="12"
+                                           Foreground="#8A96A8"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center"
+                                           MaxWidth="420" />
+                                <Button Content="+ Añadir primera app (.exe)"
+                                        Click="OnAddAppClicked"
+                                        HorizontalAlignment="Center"
+                                        Background="#263245"
+                                        Foreground="#E6EDF7"
+                                        CornerRadius="6"
+                                        Padding="14,7"
+                                        FontSize="12" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Companion apps checklist -->
+                        <Border IsVisible="{Binding HasCompanionApps}"
+                                Background="#1D2430"
+                                BorderBrush="#283142"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="8,4">
+                            <ItemsControl ItemsSource="{Binding CompanionApps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CompanionAppItemViewModel">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="8,6">
+                                            <CheckBox Grid.Column="0"
+                                                      IsChecked="{Binding IsSelectedForSimulator}"
+                                                      VerticalAlignment="Center">
+                                                <StackPanel Spacing="2" Margin="4,0,0,0">
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontSize="13"
+                                                               FontWeight="Medium"
+                                                               Foreground="#E6EDF7" />
+                                                    <TextBlock Text="{Binding ExecutablePath}"
+                                                               FontSize="11"
+                                                               Foreground="#7D899C"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </CheckBox>
+
+                                            <Button Grid.Column="1"
+                                                    Content="✕"
+                                                    ToolTip.Tip="Eliminar app del catálogo"
+                                                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemoveCompanionAppCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Background="Transparent"
+                                                    Foreground="#7D899C"
+                                                    BorderThickness="0"
+                                                    Padding="8,4"
+                                                    VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Section 2: Per-Game Options -->
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Opciones del juego"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="#D7E1EE" />
+
+                        <Border Background="#1D2430"
+                                BorderBrush="#283142"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="16,12">
+                            <StackPanel Spacing="12">
+                                <CheckBox IsChecked="{Binding SelectedSimulator.IsEnabled}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Detección automática activada"
+                                                   FontSize="13"
+                                                   Foreground="#E6EDF7" />
+                                        <TextBlock Text="Lanza las apps marcadas en segundo plano en cuanto detecte este simulador."
+                                                   FontSize="11"
+                                                   Foreground="#7D899C" />
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <CheckBox IsChecked="{Binding SelectedSimulator.CloseAppsOnExit}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Cerrar apps automáticamente al salir del juego"
+                                                   FontSize="13"
+                                                   Foreground="#E6EDF7" />
+                                        <TextBlock Text="Recomendado en juegos de sesión continua (F1, ACC). Desactívalo en iRacing para evitar reinicios entre sesiones."
+                                                   FontSize="11"
+                                                   Foreground="#7D899C"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <Separator Background="#283142" Height="1" Margin="0,4" />
+
+                                <Button Content="Eliminar este juego de la lista"
+                                        Command="{Binding RemoveSelectedSimulatorCommand}"
+                                        HorizontalAlignment="Left"
+                                        Background="Transparent"
+                                        Foreground="#C96B6D"
+                                        BorderThickness="0"
+                                        Padding="0,2"
+                                        FontSize="11" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Minimalist Bottom Status Bar -->
+        <Border Grid.Row="1"
+                Background="#0D1015"
+                BorderBrush="#232A36"
+                BorderThickness="0,1,0,0"
+                Padding="14,7">
+            <TextBlock Text="{Binding StatusMessage}"
+                       FontSize="11"
+                       Foreground="#8A96A8" />
+        </Border>
+    </Grid>
+</Window>

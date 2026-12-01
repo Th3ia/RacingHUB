@@ -1,0 +1,122 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
+using RacingHUB.Core.Services;
+using RacingHUB.Desktop.ViewModels;
+using RacingHUB.Desktop.Views;
+
+namespace RacingHUB.Desktop;
+
+public partial class App : Application
+{
+    private MainViewModel? _mainViewModel;
+    private MainWindow? _mainWindow;
+    private TrayIcon? _trayIcon;
+    private bool _isExplicitExit;
+
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+            var configStore = new JsonConfigurationStore();
+            var processInspector = new SystemProcessInspector();
+            var appController = new SystemAppProcessController();
+
+            _mainViewModel = new MainViewModel(configStore, processInspector, appController);
+            _mainWindow = new MainWindow
+            {
+                DataContext = _mainViewModel
+            };
+
+            // Hide to System Tray on close so the lightweight monitor keeps running with 0% GPU.
+            _mainWindow.Closing += (_, e) =>
+            {
+                if (_isExplicitExit)
+                {
+                    return;
+                }
+
+                e.Cancel = true;
+                _mainWindow.Hide();
+            };
+
+            desktop.MainWindow = _mainWindow;
+            ConfigureTrayIcon(desktop);
+
+            desktop.ShutdownRequested += (_, _) =>
+            {
+                _trayIcon?.Dispose();
+                if (_mainViewModel is not null)
+                {
+                    _mainViewModel.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                }
+            };
+
+            _ = _mainViewModel.InitializeAsync();
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private void ConfigureTrayIcon(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        var openItem = new NativeMenuItem("Abrir RacingHUB");
+        openItem.Click += (_, _) => RestoreMainWindow();
+
+        var stopAppsItem = new NativeMenuItem("Cerrar apps lanzadas");
+        stopAppsItem.Click += (_, _) => _mainViewModel?.CloseAllLaunchedAppsFromTray();
+
+        var exitItem = new NativeMenuItem("Salir de RacingHUB");
+        exitItem.Click += (_, _) =>
+        {
+            _isExplicitExit = true;
+            desktop.Shutdown();
+        };
+
+        var menu = new NativeMenu();
+        menu.Items.Add(openItem);
+        menu.Items.Add(stopAppsItem);
+        menu.Items.Add(new NativeMenuItemSeparator());
+        menu.Items.Add(exitItem);
+
+        using Stream iconStream = AssetLoader.Open(new Uri("avares://RacingHUB/Assets/avalonia-logo.ico"));
+        _trayIcon = new TrayIcon
+        {
+            Icon = new WindowIcon(iconStream),
+            ToolTipText = "RacingHUB — Monitor activo",
+            Menu = menu,
+            IsVisible = true
+        };
+
+        _trayIcon.Clicked += (_, _) => RestoreMainWindow();
+    }
+
+    private void RestoreMainWindow()
+    {
+        if (_mainWindow is null)
+        {
+            return;
+        }
+
+        if (!_mainWindow.IsVisible)
+        {
+            _mainWindow.Show();
+        }
+
+        if (_mainWindow.WindowState == WindowState.Minimized)
+        {
+            _mainWindow.WindowState = WindowState.Normal;
+        }
+
+        _mainWindow.Activate();
+    }
+}

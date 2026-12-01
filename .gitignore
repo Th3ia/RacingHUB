@@ -1,0 +1,13 @@
+# .NET / Visual Studio / Rider / VS Code
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.cache
+TestResults/
+publish/
+
+# Skills locales (no subir a GitHub)
+.agents/

@@ -1,0 +1,19 @@
+# Changelog (`04-outputs`)
+
+Todos los entregables terminados, demos de interfaz y cambios relevantes de **RacingHUB** se registrarán aquí.
+
+## [Unreleased]
+- **System Tray** añadido en `App.axaml.cs`: cerrar la ventana oculta la app en segundo plano sin detener el monitor; menú en bandeja con *Abrir RacingHUB*, *Cerrar apps lanzadas* y *Salir*.
+- Soporte para añadir y eliminar juegos personalizados (`+ Juego` seleccionando cualquier `.exe`), ejecutable renombrado a `RacingHUB.exe` y compilación `win-x64` *self-contained single-file* verificada + **Lección 4** en `03-projects/learning-dotnet/04-system-tray-y-publicacion.md`.
+- Interfaz de escritorio estilo Steam implementada en `RacingHUB.Desktop` (Avalonia UI + MVVM): sidebar con **iRacing**, **F1 25** y **ACC**, vista de perfil lateral con selector de apps (`.exe`), opciones por juego (`Detección automática` y `Cerrar apps automáticamente al salir`), y botones minimalistas verde (`▶ Lanzar`) y rojo (`■ Detener`) para control manual.
+- **Lección 3** añadida en `03-projects/learning-dotnet/03-interfaz-avalonia-mvvm.md` y tests ampliados (7/7 pasando).
+- Cierre automático movido a configuración **por simulador** (`SimulatorProfile.CloseAppsOnExit`: `false` por defecto en iRacing para evitar reinicios entre sesiones, `true` en F1 25 y ACC) + acción manual `CloseAllLaunchedApps()` para cerrar todo en 1 clic al terminar.
+- Motor núcleo implementado en `RacingHUB.Core`: presets iniciales (**iRacing**, **F1 25**, **Assetto Corsa Competizione**), catálogo reutilizable de `CompanionApp` con activación por simulador, persistencia atómica en `config.json` y `SimulatorMonitorService` optimizado con `PeriodicTimer` y buffer reutilizable.
+- Suite de tests unitarios añadida en `RacingHUB.Core.Tests` y **Lección 2** documentada en `03-projects/learning-dotnet/02-modelos-y-monitor-ligero.md`.
+- Solución `.NET 8` creada ([`RacingHUB.sln`](../../RacingHUB.sln)) con `RacingHUB.Core`, `RacingHUB.Desktop` (Avalonia MVVM) y `RacingHUB.Core.Tests` (xUnit).
+- Skills de Avalonia (`avalonia-layout-zafiro`, `avalonia-viewmodels-zafiro`) instaladas en `.agents/skills/` y excluidas de Git en `.gitignore`.
+- Lección 1 añadida en `03-projects/learning-dotnet/01-solucion-y-capas.md`.
+- Reglas operativas definidas en `01-system/ANTIGRAVITY.md` (uso de skills, sin push automático, prioridad en rendimiento y enfoque didáctico).
+- Guía didáctica de C# y .NET creada en `03-projects/learning-dotnet/README.md`.
+- Estructura inicial del proyecto creada (`01-system`, `02-context`, `03-projects`, `04-outputs`, `99-archive`).
+- Documento base `01-system/ANTIGRAVITY.md` y contexto inicial en `02-context/project-brief.md`.

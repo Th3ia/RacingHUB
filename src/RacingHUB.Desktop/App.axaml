@@ -1,0 +1,48 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="RacingHUB.Desktop.App"
+             xmlns:local="using:RacingHUB.Desktop"
+             RequestedThemeVariant="Dark">
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <FluentTheme />
+
+        <!-- Minimalist green Launch button -->
+        <Style Selector="Button.action-launch">
+            <Setter Property="Background" Value="#1E7E45" />
+            <Setter Property="Foreground" Value="#F2FBF5" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="14,7" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Button.action-launch:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#259954" />
+        </Style>
+        <Style Selector="Button.action-launch:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#196939" />
+        </Style>
+
+        <!-- Minimalist red Stop button -->
+        <Style Selector="Button.action-stop">
+            <Setter Property="Background" Value="#9E2A2B" />
+            <Setter Property="Foreground" Value="#FFF5F5" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="14,7" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Button.action-stop:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#B83234" />
+        </Style>
+        <Style Selector="Button.action-stop:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#822223" />
+        </Style>
+    </Application.Styles>
+</Application>
