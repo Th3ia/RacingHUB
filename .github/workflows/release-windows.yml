@@ -1,0 +1,52 @@
+name: Release Windows x64
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Run unit tests
+        run: dotnet test RacingHUB.sln --configuration Release
+
+      - name: Publish single-file RacingHUB.exe (win-x64)
+        run: |
+          dotnet publish src/RacingHUB.Desktop/RacingHUB.Desktop.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -o publish/win-x64
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $isPrerelease = if ($env:TAG_NAME -match '-') { "--prerelease" } else { "" }
+          gh release create $env:TAG_NAME publish/win-x64/RacingHUB.exe `
+            --title "RacingHUB $env:TAG_NAME (Windows x64)" `
+            $isPrerelease `
+            --generate-notes
