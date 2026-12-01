@@ -135,6 +135,7 @@ public partial class App : Application
         };
 
         _trayIcon.Clicked += (_, _) => RestoreMainWindow();
+        TrayIcon.SetIcons(this, [_trayIcon]);
     }
 
     private void RestoreMainWindow()

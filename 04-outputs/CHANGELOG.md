@@ -3,6 +3,7 @@
 Todos los entregables terminados, demos de interfaz y cambios relevantes de **RacingHUB** se registrarán aquí.
 
 ## [Unreleased]
+- **Fix icono en System Tray (`App.axaml.cs`):** Registrado `_trayIcon` en la aplicación con `TrayIcon.SetIcons(this, [_trayIcon])` para que aparezca visible en la bandeja del sistema de Windows al minimizar o arrancar.
 - **Elección al cerrar RacingHUB (`ClosePromptWindow` + `AppCloseBehavior`):** Al pulsar la `X`, puedes elegir entre *Minimizar a la bandeja* o *Cerrar del todo* (finalizar el proceso), con opción de *Recordar mi elección* y selector permanente en `⚙ Opciones`.
 - **Supresión real de ventanas en segundo plano (Win32 `SW_SHOWMINNOACTIVE`):** Cuando una app tiene activado *Segundo plano*, RacingHUB la minimiza automáticamente sin robar foco al simulador aunque la app (SimHub, Fanatec, overlays) ignore el flag de inicio minimizado.
 - **Control por aplicación (`Segundo plano` + `Finalizar proceso al cerrar`):** Cada app permite elegir si abrir en segundo plano o primer plano, y si finalizar el árbol de procesos (`Kill(entireProcessTree: true)`) para evitar que se quede minimizada en la bandeja o usar cierre normal de ventana. Suite ampliada a **11/11 tests**.
