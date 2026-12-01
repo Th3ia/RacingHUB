@@ -3,6 +3,8 @@
 Todos los entregables terminados, demos de interfaz y cambios relevantes de **RacingHUB** se registrarán aquí.
 
 ## [Unreleased]
+- **Escaneo automático de apps de simracing (`LocalAppDiscoveryService`):** Al iniciar (o pulsando *Buscar en PC*), busca de forma rápida y acotada en `Program Files`, `Program Files (x86)` y `LocalAppData` tus apps conocidas (**Fanatec Control Panel / FanaLab**, **SimHub**, **Trading Paints**, **SimConnect Manager** y **Edge Overlays**) y las muestra como sugerencias de 1 clic.
+- **Iconos nativos de Windows (`WindowsAppIconLoader`):** Extrae y cachea el icono real de cada `.exe` en Windows (con badge monograma de respaldo) tanto en las sugerencias como en las apps vinculadas. Suite ampliada a **9/9 tests**.
 - **System Tray** añadido en `App.axaml.cs`: cerrar la ventana oculta la app en segundo plano sin detener el monitor; menú en bandeja con *Abrir RacingHUB*, *Cerrar apps lanzadas* y *Salir*.
 - Soporte para añadir y eliminar juegos personalizados (`+ Juego` seleccionando cualquier `.exe`), ejecutable renombrado a `RacingHUB.exe` y compilación `win-x64` *self-contained single-file* verificada + **Lección 4** en `03-projects/learning-dotnet/04-system-tray-y-publicacion.md`.
 - Interfaz de escritorio estilo Steam implementada en `RacingHUB.Desktop` (Avalonia UI + MVVM): sidebar con **iRacing**, **F1 25** y **ACC**, vista de perfil lateral con selector de apps (`.exe`), opciones por juego (`Detección automática` y `Cerrar apps automáticamente al salir`), y botones minimalistas verde (`▶ Lanzar`) y rojo (`■ Detener`) para control manual.

@@ -163,7 +163,7 @@
 
                     <!-- Section 1: Linked Companion Apps -->
                     <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="*,Auto">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
                             <TextBlock Grid.Column="0"
                                        Text="Apps vinculadas"
                                        FontSize="14"
@@ -171,6 +171,16 @@
                                        Foreground="#D7E1EE"
                                        VerticalAlignment="Center" />
                             <Button Grid.Column="1"
+                                    Content="Buscar en PC"
+                                    Command="{Binding ScanForAppsCommand}"
+                                    ToolTip.Tip="Escanear carpetas comunes buscando Fanatec, SimHub, Trading Paints, SimConnect Manager y Edge Overlays"
+                                    Background="Transparent"
+                                    Foreground="#9FB0C7"
+                                    BorderThickness="0"
+                                    Padding="8,2"
+                                    Margin="0,0,6,0"
+                                    FontSize="12" />
+                            <Button Grid.Column="2"
                                     Content="+ Añadir .exe"
                                     Click="OnAddAppClicked"
                                     Background="Transparent"
@@ -193,12 +203,12 @@
                                            FontWeight="SemiBold"
                                            Foreground="#D7E1EE"
                                            HorizontalAlignment="Center" />
-                                <TextBlock Text="Añade Fanatec, SimHub, tu overlay o cualquier .exe una sola vez y marca cuáles usar en cada juego."
+                                <TextBlock Text="Añade Fanatec, SimHub, Trading Paints, Edge Overlays o cualquier .exe una sola vez y marca cuáles usar en cada juego."
                                            FontSize="12"
                                            Foreground="#8A96A8"
                                            TextWrapping="Wrap"
                                            TextAlignment="Center"
-                                           MaxWidth="420" />
+                                           MaxWidth="440" />
                                 <Button Content="+ Añadir primera app (.exe)"
                                         Click="OnAddAppClicked"
                                         HorizontalAlignment="Center"
@@ -224,15 +234,35 @@
                                             <CheckBox Grid.Column="0"
                                                       IsChecked="{Binding IsSelectedForSimulator}"
                                                       VerticalAlignment="Center">
-                                                <StackPanel Spacing="2" Margin="4,0,0,0">
-                                                    <TextBlock Text="{Binding Name}"
-                                                               FontSize="13"
-                                                               FontWeight="Medium"
-                                                               Foreground="#E6EDF7" />
-                                                    <TextBlock Text="{Binding ExecutablePath}"
-                                                               FontSize="11"
-                                                               Foreground="#7D899C"
-                                                               TextTrimming="CharacterEllipsis" />
+                                                <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,0,0,0" VerticalAlignment="Center">
+                                                    <!-- Real Windows .exe icon or monogram fallback -->
+                                                    <Border Width="26" Height="26"
+                                                            CornerRadius="6"
+                                                            Background="#263245"
+                                                            VerticalAlignment="Center">
+                                                        <Panel>
+                                                            <Image Source="{Binding AppIcon}"
+                                                                   Width="20" Height="20"
+                                                                   IsVisible="{Binding HasNativeIcon}" />
+                                                            <TextBlock Text="{Binding Monogram}"
+                                                                       FontSize="10"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="#DCE6F5"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center"
+                                                                       IsVisible="{Binding UseMonogramFallback}" />
+                                                        </Panel>
+                                                    </Border>
+                                                    <StackPanel Spacing="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="13"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="#E6EDF7" />
+                                                        <TextBlock Text="{Binding ExecutablePath}"
+                                                                   FontSize="11"
+                                                                   Foreground="#7D899C"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
                                                 </StackPanel>
                                             </CheckBox>
 
@@ -251,6 +281,70 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </Border>
+
+                        <!-- Auto-detected SimRacing App Suggestions -->
+                        <StackPanel IsVisible="{Binding HasSuggestedApps}" Spacing="8" Margin="0,6,0,0">
+                            <TextBlock Text="Detectadas en tu PC — clic para añadir"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="#8FA2BD" />
+
+                            <ItemsControl ItemsSource="{Binding SuggestedApps}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SuggestedAppItemViewModel">
+                                        <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AcceptSuggestedAppCommand}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip.Tip="{Binding ExecutablePath}"
+                                                Background="#1D2430"
+                                                BorderBrush="#2C374A"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="10,8"
+                                                Margin="0,0,8,8">
+                                            <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                                <Border Width="26" Height="26"
+                                                        CornerRadius="6"
+                                                        Background="{Binding AccentBrush}"
+                                                        VerticalAlignment="Center">
+                                                    <Panel>
+                                                        <Image Source="{Binding AppIcon}"
+                                                               Width="20" Height="20"
+                                                               IsVisible="{Binding HasNativeIcon}" />
+                                                        <TextBlock Text="{Binding Monogram}"
+                                                                   FontSize="10"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="#FFFFFF"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"
+                                                                   IsVisible="{Binding UseMonogramFallback}" />
+                                                    </Panel>
+                                                </Border>
+                                                <StackPanel Spacing="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DisplayName}"
+                                                               FontSize="12"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#E6EDF7" />
+                                                    <TextBlock Text="{Binding Category}"
+                                                               FontSize="10"
+                                                               Foreground="#8A96A8" />
+                                                </StackPanel>
+                                                <TextBlock Text="+"
+                                                           FontSize="14"
+                                                           FontWeight="Bold"
+                                                           Foreground="#6EA8FE"
+                                                           Margin="4,0,2,0"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- Section 2: Per-Game Options -->

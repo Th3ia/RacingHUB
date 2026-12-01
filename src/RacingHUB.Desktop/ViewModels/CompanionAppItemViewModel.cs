@@ -1,5 +1,7 @@
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RacingHUB.Core.Models;
+using RacingHUB.Desktop.Services;
 
 namespace RacingHUB.Desktop.ViewModels;
 
@@ -16,6 +18,7 @@ public sealed partial class CompanionAppItemViewModel : ViewModelBase
     {
         Model = model;
         _onSelectionToggled = onSelectionToggled;
+        AppIcon = WindowsAppIconLoader.TryLoadIcon(model.ExecutablePath);
     }
 
     public CompanionApp Model { get; }
@@ -27,6 +30,15 @@ public sealed partial class CompanionAppItemViewModel : ViewModelBase
     public string ExecutablePath => Model.ExecutablePath;
 
     public string ProcessName => Model.GetEffectiveProcessName();
+
+    public Bitmap? AppIcon { get; }
+
+    public bool HasNativeIcon => AppIcon is not null;
+
+    public bool UseMonogramFallback => AppIcon is null;
+
+    public string Monogram =>
+        Name.Length >= 2 ? Name[..2].ToUpperInvariant() : Name.ToUpperInvariant();
 
     [ObservableProperty]
     private bool _isSelectedForSimulator;

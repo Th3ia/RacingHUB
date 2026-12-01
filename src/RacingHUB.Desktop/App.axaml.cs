@@ -30,8 +30,9 @@ public partial class App : Application
             var configStore = new JsonConfigurationStore();
             var processInspector = new SystemProcessInspector();
             var appController = new SystemAppProcessController();
+            var appDiscovery = new LocalAppDiscoveryService();
 
-            _mainViewModel = new MainViewModel(configStore, processInspector, appController);
+            _mainViewModel = new MainViewModel(configStore, processInspector, appController, appDiscovery);
             _mainWindow = new MainWindow
             {
                 DataContext = _mainViewModel

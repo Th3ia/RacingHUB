@@ -10,5 +10,6 @@
 3. ~~Crear la solución `RacingHUB.sln` (`RacingHUB.Core` + `RacingHUB.Desktop` + `RacingHUB.Core.Tests`) y documentar la **Lección 1**.~~ (Completado)
 4. ~~Diseñar en `RacingHUB.Core` los modelos de datos (iRacing, F1 25, ACC + apps vinculadas), persistencia JSON y motor ligero de detección/lanzamiento con tests unitarios + **Lección 2**.~~ (Completado)
 5. ~~Construir la UI estilo Steam en `RacingHUB.Desktop` (lista de juegos, perfil lateral con checkboxes de apps, opciones por juego con cierre automático y botones minimalistas verde/rojo de lanzamiento y parada manual) + **Lección 3**.~~ (Completado)
-6. ~~Añadir icono en la bandeja de Windows (*System Tray*), botón `+ Juego` para juegos personalizados y build ejecutable `RacingHUB.exe` (`win-x64`) + **Lección 4**.~~ (Completado)
-7. Probar `RacingHUB.exe` en Windows real con iRacing, F1 25 y ACC y ajustar cualquier detalle (ej. auto-arranque con Windows o detección de procesos adicionales).
+6. ~~Añadir icono en la bandeja de Windows (*System Tray*), botón `+ Juego` para juegos personalizados y build ejecutable `RacingHUB.exe` (`win-x64`) + **Lección 4**.~~ (Completado — Release `v0.1.0-alpha` publicado)
+7. ~~Escaneo inteligente de apps de simracing (**Fanatec**, **SimHub**, **Trading Paints**, **SimConnect Manager**, **Edge Overlays**) con sugerencias de 1 clic e iconos reales de `.exe` en Windows.~~ (Completado — pendiente de push/release `v0.2.0-alpha` cuando el usuario lo indique)
+8. Probar en Windows real con iRacing, F1 25 y ACC y ajustar rutas/procesos adicionales si hace falta.

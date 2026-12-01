@@ -13,6 +13,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 {
     private readonly IConfigurationStore? _configStore;
     private readonly SimulatorMonitorService? _monitorService;
+    private readonly IAppDiscoveryService? _appDiscovery;
     private HubConfiguration _configuration;
 
     /// <summary>
@@ -28,9 +29,11 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public MainViewModel(
         IConfigurationStore configStore,
         IProcessInspector processInspector,
-        IAppProcessController appController)
+        IAppProcessController appController,
+        IAppDiscoveryService? appDiscovery = null)
     {
         _configStore = configStore;
+        _appDiscovery = appDiscovery;
         _configuration = DefaultSimulators.CreateInitialConfiguration();
         _monitorService = new SimulatorMonitorService(processInspector, appController, _configuration);
         SubscribeMonitorEvents(_monitorService);
@@ -39,6 +42,8 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public ObservableCollection<SimulatorItemViewModel> Simulators { get; } = [];
 
     public ObservableCollection<CompanionAppItemViewModel> CompanionApps { get; } = [];
+
+    public ObservableCollection<SuggestedAppItemViewModel> SuggestedApps { get; } = [];
 
     [ObservableProperty]
     private SimulatorItemViewModel? _selectedSimulator;
@@ -49,9 +54,14 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty]
     private bool _isMonitorActive;
 
+    [ObservableProperty]
+    private bool _isScanningApps;
+
     public bool HasCompanionApps => CompanionApps.Count > 0;
 
     public bool ShowEmptyAppsState => CompanionApps.Count == 0;
+
+    public bool HasSuggestedApps => SuggestedApps.Count > 0;
 
     public async Task InitializeAsync()
     {
@@ -66,7 +76,9 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         _monitorService.UpdateConfiguration(_configuration);
         _monitorService.Start();
         IsMonitorActive = _monitorService.IsRunning;
-        StatusMessage = "Monitor activo — esperando simulador...";
+        StatusMessage = "Monitor activo — buscando apps de simracing...";
+
+        await ScanForAppsAsync();
     }
 
     partial void OnSelectedSimulatorChanged(SimulatorItemViewModel? value)
@@ -161,6 +173,58 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         NotifyAppsCollectionChanged();
         PersistConfigurationFireAndForget();
         StatusMessage = $"App '{displayName}' añadida y vinculada.";
+    }
+
+    [RelayCommand]
+    private async Task ScanForAppsAsync()
+    {
+        if (_appDiscovery is null || IsScanningApps)
+        {
+            return;
+        }
+
+        IsScanningApps = true;
+        try
+        {
+            IReadOnlyList<DiscoveredApp> discovered = await _appDiscovery.ScanInstalledAppsAsync();
+
+            HashSet<string> existingPaths = _configuration.CompanionApps
+                .Select(a => a.ExecutablePath)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            SuggestedApps.Clear();
+            foreach (DiscoveredApp item in discovered)
+            {
+                if (existingPaths.Contains(item.ExecutablePath))
+                {
+                    continue;
+                }
+
+                SuggestedApps.Add(new SuggestedAppItemViewModel(item));
+            }
+
+            OnPropertyChanged(nameof(HasSuggestedApps));
+            StatusMessage = SuggestedApps.Count > 0
+                ? $"Monitor activo — {SuggestedApps.Count} app(s) de simracing detectadas como sugerencia."
+                : "Monitor activo — esperando simulador...";
+        }
+        finally
+        {
+            IsScanningApps = false;
+        }
+    }
+
+    [RelayCommand]
+    private void AcceptSuggestedApp(SuggestedAppItemViewModel? suggestion)
+    {
+        if (suggestion is null)
+        {
+            return;
+        }
+
+        AddCompanionApp(suggestion.ExecutablePath, suggestion.DisplayName);
+        SuggestedApps.Remove(suggestion);
+        OnPropertyChanged(nameof(HasSuggestedApps));
     }
 
     public void AddCustomSimulator(string executablePath, string? customDisplayName = null)
