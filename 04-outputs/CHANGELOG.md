@@ -3,6 +3,7 @@
 Todos los entregables terminados, demos de interfaz y cambios relevantes de **RacingHUB** se registrarán aquí.
 
 ## [Unreleased]
+- **Fix icono nativo de `RacingHUB.exe` y barra de tareas de Windows 11 (`<ApplicationIcon>` + `racinghub.ico`):** Creado icono propio multi-resolución (`16x16` a `256x256`) en `Assets/racinghub.ico`, incrustado como recurso Win32 PE (`RT_GROUP_ICON`) en `RacingHUB.Desktop.csproj`, unificado en `MainWindow`, `ClosePromptWindow` y `TrayIcon`, y añadido `SetCurrentProcessExplicitAppUserModelID` + `SHChangeNotify` en `Program.cs` para invalidar la caché del icono genérico en Windows Explorer (`avalonia-logo.ico` movido a `99-archive/`) + **Lección 5**.
 - **Fix icono en System Tray (`App.axaml.cs`):** Registrado `_trayIcon` en la aplicación con `TrayIcon.SetIcons(this, [_trayIcon])` para que aparezca visible en la bandeja del sistema de Windows al minimizar o arrancar.
 - **Elección al cerrar RacingHUB (`ClosePromptWindow` + `AppCloseBehavior`):** Al pulsar la `X`, puedes elegir entre *Minimizar a la bandeja* o *Cerrar del todo* (finalizar el proceso), con opción de *Recordar mi elección* y selector permanente en `⚙ Opciones`.
 - **Supresión real de ventanas en segundo plano (Win32 `SW_SHOWMINNOACTIVE`):** Cuando una app tiene activado *Segundo plano*, RacingHUB la minimiza automáticamente sin robar foco al simulador aunque la app (SimHub, Fanatec, overlays) ignore el flag de inicio minimizado.

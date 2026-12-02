@@ -36,7 +36,8 @@ public partial class App : Application
             _mainViewModel = new MainViewModel(configStore, processInspector, appController, appDiscovery);
             _mainWindow = new MainWindow
             {
-                DataContext = _mainViewModel
+                DataContext = _mainViewModel,
+                Icon = LoadAppIcon()
             };
 
             // Respect user's close preference: Ask, Minimize to System Tray, or Exit completely.
@@ -63,7 +64,10 @@ public partial class App : Application
                     return;
                 }
 
-                var prompt = new ClosePromptWindow();
+                var prompt = new ClosePromptWindow
+                {
+                    Icon = LoadAppIcon()
+                };
                 ClosePromptResult? result = await prompt.ShowDialog<ClosePromptResult?>(_mainWindow);
                 if (result?.ChosenBehavior is null)
                 {
@@ -125,10 +129,9 @@ public partial class App : Application
         menu.Items.Add(new NativeMenuItemSeparator());
         menu.Items.Add(exitItem);
 
-        using Stream iconStream = AssetLoader.Open(new Uri("avares://RacingHUB/Assets/avalonia-logo.ico"));
         _trayIcon = new TrayIcon
         {
-            Icon = new WindowIcon(iconStream),
+            Icon = LoadAppIcon(),
             ToolTipText = "RacingHUB — Monitor activo",
             Menu = menu,
             IsVisible = true
@@ -136,6 +139,12 @@ public partial class App : Application
 
         _trayIcon.Clicked += (_, _) => RestoreMainWindow();
         TrayIcon.SetIcons(this, [_trayIcon]);
+    }
+
+    private static WindowIcon LoadAppIcon()
+    {
+        using Stream iconStream = AssetLoader.Open(new Uri("avares://RacingHUB/Assets/racinghub.ico"));
+        return new WindowIcon(iconStream);
     }
 
     private void RestoreMainWindow()

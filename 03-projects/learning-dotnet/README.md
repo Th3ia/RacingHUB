@@ -33,3 +33,4 @@ Tu app va a estar abierta **mientras juegas a iRacing o ACC**. Si RacingHUB cons
 3. [**Lección 2 (`02-modelos-y-monitor-ligero.md`)**](02-modelos-y-monitor-ligero.md): Modelos de datos, interfaces y monitor ligero de procesos sin gastar CPU.
 4. [**Lección 3 (`03-interfaz-avalonia-mvvm.md`)**](03-interfaz-avalonia-mvvm.md): Interfaz estilo Steam en Avalonia UI, patrón MVVM (`[ObservableProperty]`, `[RelayCommand]`) y `Dispatcher.UIThread`.
 5. [**Lección 4 (`04-system-tray-y-publicacion.md`)**](04-system-tray-y-publicacion.md): Icono en la bandeja de Windows (*System Tray*), ocultado al cerrar y publicación en un solo `RacingHUB.exe`.
+6. [**Lección 5 (`05-iconos-win32-y-cache-explorer.md`)**](05-iconos-win32-y-cache-explorer.md): Diferencia entre `Window.Icon` (XAML) y `<ApplicationIcon>` (recurso PE Win32 del `.exe`), formato `.ico` multi-resolución y refresco de caché en Windows 11 (`AppUserModelID` + `SHChangeNotify`).
