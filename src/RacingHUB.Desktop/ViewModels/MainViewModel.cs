@@ -6,6 +6,7 @@ using RacingHUB.Core.Abstractions;
 using RacingHUB.Core.Catalog;
 using RacingHUB.Core.Models;
 using RacingHUB.Core.Services;
+using RacingHUB.Desktop.Services;
 
 namespace RacingHUB.Desktop.ViewModels;
 
@@ -15,6 +16,7 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly SimulatorMonitorService? _monitorService;
     private readonly IAppDiscoveryService? _appDiscovery;
     private HubConfiguration _configuration;
+    private bool _suppressSettingsSync;
 
     /// <summary>
     /// Parameterless constructor used by the Avalonia XAML designer previewer.
@@ -63,6 +65,15 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty]
     private int _selectedCloseBehaviorIndex;
 
+    [ObservableProperty]
+    private bool _startWithWindows;
+
+    [ObservableProperty]
+    private bool _startWithWindowsMinimized = true;
+
+    [ObservableProperty]
+    private bool _playSoundOnAppsLaunched = true;
+
     public AppCloseBehavior CloseBehavior => _configuration.CloseBehavior;
 
     public bool HasCompanionApps => CompanionApps.Count > 0;
@@ -90,6 +101,13 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         _configuration = await _configStore.LoadAsync();
         PopulateFromConfiguration(_configuration);
+
+        if (_configuration.StartWithWindows)
+        {
+            WindowsStartupService.ApplyStartupSetting(
+                _configuration.StartWithWindows,
+                _configuration.StartWithWindowsMinimized);
+        }
 
         _monitorService.UpdateConfiguration(_configuration);
         _monitorService.Start();
@@ -129,6 +147,11 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     partial void OnSelectedCloseBehaviorIndexChanged(int value)
     {
+        if (_suppressSettingsSync)
+        {
+            return;
+        }
+
         AppCloseBehavior behavior = value switch
         {
             1 => AppCloseBehavior.MinimizeToTray,
@@ -144,6 +167,56 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         _configuration.CloseBehavior = behavior;
         OnPropertyChanged(nameof(CloseBehavior));
         PersistConfigurationFireAndForget();
+    }
+
+    partial void OnStartWithWindowsChanged(bool value)
+    {
+        if (_suppressSettingsSync)
+        {
+            return;
+        }
+
+        _configuration.StartWithWindows = value;
+        bool applied = WindowsStartupService.ApplyStartupSetting(value, StartWithWindowsMinimized);
+        PersistConfigurationFireAndForget();
+
+        StatusMessage = value
+            ? (applied ? "RacingHUB se iniciará automáticamente con Windows." : "Inicio con Windows guardado (se aplicará en RacingHUB.exe).")
+            : "Inicio automático con Windows desactivado.";
+    }
+
+    partial void OnStartWithWindowsMinimizedChanged(bool value)
+    {
+        if (_suppressSettingsSync)
+        {
+            return;
+        }
+
+        _configuration.StartWithWindowsMinimized = value;
+        if (StartWithWindows)
+        {
+            WindowsStartupService.ApplyStartupSetting(true, value);
+        }
+
+        PersistConfigurationFireAndForget();
+        StatusMessage = value
+            ? "Inicio con Windows configurado en modo minimizado (bandeja)."
+            : "Inicio con Windows configurado con ventana visible.";
+    }
+
+    partial void OnPlaySoundOnAppsLaunchedChanged(bool value)
+    {
+        if (_suppressSettingsSync)
+        {
+            return;
+        }
+
+        _configuration.PlaySoundOnAppsLaunched = value;
+        PersistConfigurationFireAndForget();
+        if (value)
+        {
+            LaunchSoundPlayer.PlaySuccessChime();
+        }
     }
 
     public void SetCloseBehavior(AppCloseBehavior behavior)
@@ -381,6 +454,31 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         StatusMessage = $"Juego '{toRemove.DisplayName}' eliminado.";
     }
 
+    public void MoveSimulator(int fromIndex, int toIndex)
+    {
+        if (fromIndex == toIndex ||
+            fromIndex < 0 || fromIndex >= Simulators.Count ||
+            toIndex < 0 || toIndex >= Simulators.Count)
+        {
+            return;
+        }
+
+        Simulators.Move(fromIndex, toIndex);
+
+        if (fromIndex < _configuration.Simulators.Count && toIndex < _configuration.Simulators.Count)
+        {
+            SimulatorProfile profile = _configuration.Simulators[fromIndex];
+            _configuration.Simulators.RemoveAt(fromIndex);
+            _configuration.Simulators.Insert(toIndex, profile);
+        }
+    }
+
+    public void CommitSimulatorOrder()
+    {
+        OnConfigurationMutated();
+        StatusMessage = "Orden de simuladores guardado.";
+    }
+
     public void CloseAllLaunchedAppsFromTray()
     {
         if (_monitorService is null)
@@ -408,8 +506,20 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
             CompanionApps.Add(new CompanionAppItemViewModel(app, OnAppToggledForSelectedSimulator, OnConfigurationMutated));
         }
 
-        SelectedSimulator = Simulators.FirstOrDefault();
-        SelectedCloseBehaviorIndex = (int)config.CloseBehavior;
+        _suppressSettingsSync = true;
+        try
+        {
+            SelectedSimulator = Simulators.FirstOrDefault();
+            SelectedCloseBehaviorIndex = (int)config.CloseBehavior;
+            StartWithWindows = config.StartWithWindows;
+            StartWithWindowsMinimized = config.StartWithWindowsMinimized;
+            PlaySoundOnAppsLaunched = config.PlaySoundOnAppsLaunched;
+        }
+        finally
+        {
+            _suppressSettingsSync = false;
+        }
+
         SyncAppCheckboxesForSelectedSimulator();
         NotifyAppsCollectionChanged();
     }
@@ -507,6 +617,19 @@ public sealed partial class MainViewModel : ViewModelBase, IAsyncDisposable
         {
             StatusMessage = $"Lanzada en segundo plano: {app.Name}";
         });
+
+        monitor.AllAppsLaunched += (sim, count) =>
+        {
+            if (_configuration.PlaySoundOnAppsLaunched)
+            {
+                LaunchSoundPlayer.PlaySuccessChime();
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                StatusMessage = $"{count} app(s) abiertas para {sim.DisplayName}.";
+            });
+        };
 
         monitor.AppClosed += app => Dispatcher.UIThread.Post(() =>
         {

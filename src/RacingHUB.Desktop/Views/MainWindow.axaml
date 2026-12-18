@@ -3,9 +3,9 @@
         xmlns:vm="using:RacingHUB.Desktop.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="920" d:DesignHeight="580"
-        Width="920" Height="580"
-        MinWidth="760" MinHeight="480"
+        mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="600"
+        Width="940" Height="600"
+        MinWidth="640" MinHeight="440"
         x:Class="RacingHUB.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="avares://RacingHUB/Assets/racinghub.ico"
@@ -18,7 +18,7 @@
 
     <Grid RowDefinitions="*,Auto">
         <!-- Main Steam-like 2-column layout -->
-        <Grid Grid.Row="0" ColumnDefinitions="240,*">
+        <Grid Grid.Row="0" ColumnDefinitions="236,*">
 
             <!-- LEFT SIDEBAR: Games library -->
             <Border Grid.Column="0"
@@ -27,7 +27,7 @@
                     BorderThickness="0,0,1,0">
                 <Grid RowDefinitions="Auto,*,Auto">
                     <!-- Brand header -->
-                    <StackPanel Grid.Row="0" Margin="16,16,12,12" Spacing="8">
+                    <StackPanel Grid.Row="0" Margin="14,14,12,10" Spacing="8">
                         <TextBlock Text="RACINGHUB"
                                    FontSize="15"
                                    FontWeight="Bold"
@@ -51,41 +51,64 @@
                         </Grid>
                     </StackPanel>
 
-                    <!-- Simulator List -->
-                    <ListBox Grid.Row="1"
+                    <!-- Simulator List (drag-reorderable via 3-line handle) -->
+                    <ListBox x:Name="SimulatorsListBox"
+                             Grid.Row="1"
+                             Classes="sidebar-list"
                              ItemsSource="{Binding Simulators}"
                              SelectedItem="{Binding SelectedSimulator}"
                              Background="Transparent"
                              Padding="8,0">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:SimulatorItemViewModel">
-                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,6">
+                                <Grid Classes="sim-row"
+                                      Classes.dragging="{Binding IsDragging}"
+                                      ColumnDefinitions="Auto,Auto,*,Auto"
+                                      Margin="2,4">
+                                    <!-- Compact 3-line drag handle -->
+                                    <Border Grid.Column="0"
+                                            Classes="drag-handle"
+                                            Background="Transparent"
+                                            Padding="2,5,7,5"
+                                            VerticalAlignment="Center"
+                                            ToolTip.Tip="Arrastra arriba o abajo para ordenar"
+                                            PointerPressed="OnSimulatorDragHandlePointerPressed"
+                                            PointerMoved="OnSimulatorDragHandlePointerMoved"
+                                            PointerReleased="OnSimulatorDragHandlePointerReleased"
+                                            PointerCaptureLost="OnSimulatorDragHandlePointerCaptureLost">
+                                        <StackPanel Spacing="2.5" VerticalAlignment="Center">
+                                            <Border Width="11" Height="1.5" CornerRadius="1" Background="#7D899C" />
+                                            <Border Width="11" Height="1.5" CornerRadius="1" Background="#7D899C" />
+                                            <Border Width="11" Height="1.5" CornerRadius="1" Background="#7D899C" />
+                                        </StackPanel>
+                                    </Border>
+
                                     <!-- Active dot -->
-                                    <Ellipse Grid.Column="0"
+                                    <Ellipse Grid.Column="1"
                                              Width="8" Height="8"
-                                             Margin="0,0,10,0"
+                                             Margin="0,0,8,0"
                                              VerticalAlignment="Center"
                                              Fill="#2ECC71"
                                              IsVisible="{Binding IsDetectedRunning}" />
-                                    <Ellipse Grid.Column="0"
+                                    <Ellipse Grid.Column="1"
                                              Width="8" Height="8"
-                                             Margin="0,0,10,0"
+                                             Margin="0,0,8,0"
                                              VerticalAlignment="Center"
                                              Fill="#3A4454"
                                              IsVisible="{Binding !IsDetectedRunning}" />
 
-                                    <TextBlock Grid.Column="1"
+                                    <TextBlock Grid.Column="2"
                                                Text="{Binding DisplayName}"
                                                FontSize="13"
                                                Foreground="#E6EDF7"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" />
 
-                                    <TextBlock Grid.Column="2"
+                                    <TextBlock Grid.Column="3"
                                                Text="{Binding LinkedAppsCount}"
                                                FontSize="11"
                                                Foreground="#7D899C"
-                                               Margin="8,0,0,0"
+                                               Margin="6,0,2,0"
                                                VerticalAlignment="Center" />
                                 </Grid>
                             </DataTemplate>
@@ -125,9 +148,9 @@
             <!-- RIGHT DETAIL PANEL: Selected Game Profile or Options -->
             <ScrollViewer Grid.Column="1"
                           Background="#171C24"
-                          Padding="28,24">
+                          Padding="22,20">
                 <Panel>
-                <StackPanel Spacing="22"
+                <StackPanel Spacing="20"
                             IsVisible="{Binding IsGameProfileVisible}">
 
                     <!-- Profile Header + Minimalist Green/Red Buttons -->
@@ -135,25 +158,30 @@
                             BorderBrush="#283142"
                             BorderThickness="1"
                             CornerRadius="10"
-                            Padding="20,18">
+                            Padding="18,16">
                         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-                            <StackPanel Grid.Column="0" Spacing="4">
-                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding SelectedSimulator.DisplayName}"
-                                               FontSize="22"
+                            <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,12,0">
+                                <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding SelectedSimulator.DisplayName}"
+                                               FontSize="20"
                                                FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
                                                Foreground="#F0F5FC" />
-                                    <Border Background="#242E3D"
+                                    <Border Grid.Column="1"
+                                            Background="#242E3D"
                                             CornerRadius="10"
                                             Padding="8,3"
+                                            Margin="10,0,0,0"
                                             VerticalAlignment="Center">
                                         <TextBlock Text="{Binding SelectedSimulator.StatusBadgeText}"
                                                    FontSize="11"
                                                    Foreground="#9FB0C7" />
                                     </Border>
-                                </StackPanel>
+                                </Grid>
                                 <TextBlock Text="{Binding SelectedSimulator.ProcessSummary, StringFormat='Proceso: {0}'}"
                                            FontSize="12"
+                                           TextTrimming="CharacterEllipsis"
                                            Foreground="#7D899C" />
                             </StackPanel>
 
@@ -286,8 +314,9 @@
                                                 </Grid>
 
                                                 <!-- Compact per-app launch & close behavior -->
-                                                <StackPanel Orientation="Horizontal" Spacing="18" Margin="30,0,0,0">
+                                                <WrapPanel Orientation="Horizontal" Margin="30,0,0,0">
                                                     <CheckBox IsChecked="{Binding StartMinimized}"
+                                                              Margin="0,0,18,0"
                                                               ToolTip.Tip="Marcado: abre en segundo plano/minimizada sin robar foco al simulador. Desmarcado: abre en primer plano.">
                                                         <TextBlock Text="Segundo plano"
                                                                    FontSize="11"
@@ -299,7 +328,7 @@
                                                                    FontSize="11"
                                                                    Foreground="#9FB0C7" />
                                                     </CheckBox>
-                                                </StackPanel>
+                                                </WrapPanel>
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
@@ -479,6 +508,60 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Windows Startup & Sound Notification Card -->
+                    <Border Background="#1D2430"
+                            BorderBrush="#283142"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="20,18">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Inicio con Windows y sonido"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="#E6EDF7" />
+
+                            <CheckBox IsChecked="{Binding StartWithWindows}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Iniciar RacingHUB automáticamente con Windows"
+                                               FontSize="13"
+                                               Foreground="#E6EDF7" />
+                                    <TextBlock Text="Registra RacingHUB en el inicio del usuario actual (sin permisos de administrador)."
+                                               FontSize="11"
+                                               Foreground="#7D899C"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+
+                            <CheckBox IsChecked="{Binding StartWithWindowsMinimized}"
+                                      IsEnabled="{Binding StartWithWindows}"
+                                      Margin="24,0,0,0">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Iniciar minimizado en la bandeja del sistema"
+                                               FontSize="13"
+                                               Foreground="#E6EDF7" />
+                                    <TextBlock Text="Arranca directamente en segundo plano (--minimized) sin abrir ventana ni usar GPU."
+                                               FontSize="11"
+                                               Foreground="#7D899C"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+
+                            <Separator Background="#283142" Height="1" Margin="0,2" />
+
+                            <CheckBox IsChecked="{Binding PlaySoundOnAppsLaunched}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Reproducir un breve sonido cuando se abran todas las apps"
+                                               FontSize="13"
+                                               Foreground="#E6EDF7" />
+                                    <TextBlock Text="Emite un aviso suave al terminar de lanzar los programas vinculados al simulador."
+                                               FontSize="11"
+                                               Foreground="#7D899C"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Background Performance & Close Behavior Card -->
                     <Border Background="#1D2430"
                             BorderBrush="#283142"
@@ -495,8 +578,8 @@
                                        Foreground="#8A96A8"
                                        TextWrapping="Wrap" />
                             <ComboBox SelectedIndex="{Binding SelectedCloseBehaviorIndex}"
-                                      Width="320"
-                                      HorizontalAlignment="Left">
+                                      MaxWidth="360"
+                                      HorizontalAlignment="Stretch">
                                 <ComboBoxItem Content="Preguntar siempre al cerrar" />
                                 <ComboBoxItem Content="Minimizar a la bandeja (segundo plano)" />
                                 <ComboBoxItem Content="Cerrar del todo (finalizar proceso)" />

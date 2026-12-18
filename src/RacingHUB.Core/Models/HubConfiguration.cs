@@ -39,6 +39,21 @@ public sealed class HubConfiguration
     public AppCloseBehavior CloseBehavior { get; set; } = AppCloseBehavior.Ask;
 
     /// <summary>
+    /// When true, RacingHUB registers itself in Windows HKCU Run to start automatically with Windows.
+    /// </summary>
+    public bool StartWithWindows { get; set; }
+
+    /// <summary>
+    /// When true and <see cref="StartWithWindows"/> is enabled, RacingHUB starts hidden in the system tray (--minimized).
+    /// </summary>
+    public bool StartWithWindowsMinimized { get; set; } = true;
+
+    /// <summary>
+    /// When true, plays a brief chime after all linked companion apps for a simulator have been launched.
+    /// </summary>
+    public bool PlaySoundOnAppsLaunched { get; set; } = true;
+
+    /// <summary>
     /// Background check interval in milliseconds. Higher values minimize CPU usage.
     /// </summary>
     public int PollingIntervalMs { get; set; } = DefaultPollingIntervalMs;

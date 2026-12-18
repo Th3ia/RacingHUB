@@ -44,5 +44,30 @@
         <Style Selector="Button.action-stop:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="#822223" />
         </Style>
+
+        <!-- Lightweight sidebar list items (no animations/shadows for minimal GPU) -->
+        <Style Selector="ListBox.sidebar-list ListBoxItem">
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="ListBox.sidebar-list ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1A212D" />
+        </Style>
+        <Style Selector="ListBox.sidebar-list ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#232D3E" />
+        </Style>
+
+        <!-- Compact 3-line drag handle -->
+        <Style Selector="Border.drag-handle">
+            <Setter Property="Opacity" Value="0.45" />
+            <Setter Property="Cursor" Value="SizeNorthSouth" />
+        </Style>
+        <Style Selector="Border.drag-handle:pointerover">
+            <Setter Property="Opacity" Value="1.0" />
+        </Style>
+        <Style Selector="Grid.sim-row.dragging">
+            <Setter Property="Opacity" Value="0.75" />
+        </Style>
     </Application.Styles>
 </Application>

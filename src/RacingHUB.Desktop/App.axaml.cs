@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using RacingHUB.Core.Models;
 using RacingHUB.Core.Services;
+using RacingHUB.Desktop.Services;
 using RacingHUB.Desktop.ViewModels;
 using RacingHUB.Desktop.Views;
 
@@ -27,6 +28,9 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+            bool startMinimized = desktop.Args?.Any(
+                arg => string.Equals(arg, WindowsStartupService.MinimizedArgument, StringComparison.OrdinalIgnoreCase)) == true;
 
             var configStore = new JsonConfigurationStore();
             var processInspector = new SystemProcessInspector();
@@ -90,7 +94,12 @@ public partial class App : Application
                 }
             };
 
-            desktop.MainWindow = _mainWindow;
+            // Only assign desktop.MainWindow when not starting minimized so Avalonia does not show/render it at boot.
+            if (!startMinimized)
+            {
+                desktop.MainWindow = _mainWindow;
+            }
+
             ConfigureTrayIcon(desktop);
 
             desktop.ShutdownRequested += (_, _) =>
@@ -152,6 +161,11 @@ public partial class App : Application
         if (_mainWindow is null)
         {
             return;
+        }
+
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow is null)
+        {
+            desktop.MainWindow = _mainWindow;
         }
 
         if (!_mainWindow.IsVisible)

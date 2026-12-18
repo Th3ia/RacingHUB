@@ -38,6 +38,9 @@ public sealed partial class SimulatorItemViewModel : ViewModelBase
     [ObservableProperty]
     private int _linkedAppsCount;
 
+    [ObservableProperty]
+    private bool _isDragging;
+
     public string StatusBadgeText => IsDetectedRunning ? "En ejecución" : "En espera";
 
     partial void OnIsEnabledChanged(bool value)

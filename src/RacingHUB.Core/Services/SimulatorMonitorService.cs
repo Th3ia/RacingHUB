@@ -37,6 +37,7 @@ public sealed class SimulatorMonitorService : IAsyncDisposable
     public event Action<SimulatorProfile>? SimulatorStopped;
     public event Action<CompanionApp>? AppLaunched;
     public event Action<CompanionApp>? AppClosed;
+    public event Action<SimulatorProfile, int>? AllAppsLaunched;
 
     public void UpdateConfiguration(HubConfiguration configuration)
     {
@@ -163,6 +164,11 @@ public sealed class SimulatorMonitorService : IAsyncDisposable
                 launchedCount++;
                 AppLaunched?.Invoke(app);
             }
+        }
+
+        if (launchedCount > 0)
+        {
+            AllAppsLaunched?.Invoke(simulator, launchedCount);
         }
 
         return launchedCount;

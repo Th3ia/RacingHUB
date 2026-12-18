@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia;
+using RacingHUB.Desktop.Services;
 
 namespace RacingHUB.Desktop;
 
@@ -18,6 +19,13 @@ sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        using var singleInstance = SingleInstanceGuard.TryAcquire();
+        if (!singleInstance.IsPrimaryInstance)
+        {
+            SingleInstanceGuard.NotifyAlreadyRunning();
+            return;
+        }
+
         if (OperatingSystem.IsWindows())
         {
             ConfigureWindowsTaskbarIdentity();

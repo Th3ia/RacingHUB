@@ -176,4 +176,30 @@ public sealed class SimulatorMonitorServiceTests
         Assert.Contains(("FanatecControlPanel", true), controller.CloseCalls);
         Assert.Contains(("SimHubWPF", false), controller.CloseCalls);
     }
+
+    [Fact]
+    public void AllAppsLaunched_FiresOncePerBatch_AndDoesNotFireWhenNothingLaunched()
+    {
+        var (config, _, _, _) = CreateSimRacingSetup();
+        var inspector = new FakeProcessInspector();
+        var controller = new FakeAppProcessController();
+        var monitor = new SimulatorMonitorService(inspector, controller, config);
+
+        var batches = new List<(string SimId, int Count)>();
+        monitor.AllAppsLaunched += (sim, count) => batches.Add((sim.Id, count));
+
+        // 1. Auto-detect F1 25 with 2 apps -> fires once with count 2
+        inspector.RunningProcesses.Add("F1_25");
+        monitor.EvaluateOnce();
+        Assert.Single(batches);
+        Assert.Equal(("f1-25", 2), batches[0]);
+
+        // 2. Manual launch when all apps are already running -> does NOT fire again
+        SimulatorProfile f1 = config.Simulators.Single(s => s.Id == "f1-25");
+        inspector.RunningProcesses.Add("FanatecControlPanel");
+        inspector.RunningProcesses.Add("SimHubWPF");
+        int launched = monitor.LaunchProfileAppsManually(f1);
+        Assert.Equal(0, launched);
+        Assert.Single(batches);
+    }
 }
